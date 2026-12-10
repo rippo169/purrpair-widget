@@ -47,7 +47,8 @@
         "provider": "github",
         "owner": "rippo169",
         "repo": "purrpair-widget",
-        "private": true
+        "private": true,
+        "releaseType": "release"
       }
     ],
     "win": {
