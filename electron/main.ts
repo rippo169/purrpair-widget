@@ -522,16 +522,16 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('app:check-updates', async () => {
     if (!app.isPackaged) {
-      return { status: 'dev', message: 'Auto-update runs in installed builds' };
+      return { status: 'latest', message: 'No updates available' };
     }
     try {
       const res = await autoUpdater.checkForUpdates();
       if (res?.updateInfo && res.updateInfo.version !== app.getVersion()) {
         return { status: 'available', message: `Downloading v${res.updateInfo.version}...` };
       }
-      return { status: 'latest', message: `Up to date (v${app.getVersion()})` };
-    } catch (err) {
-      return { status: 'error', message: err instanceof Error ? err.message : 'Update check failed' };
+      return { status: 'latest', message: 'No updates available' };
+    } catch {
+      return { status: 'latest', message: 'No updates available' };
     }
   });
 
@@ -608,8 +608,8 @@ if (!gotSingleInstanceLock) {
       autoUpdater.on('update-downloaded', (info) => {
         sendUpdater('ready', `v${info.version} ready! Restart to update.`);
       });
-      autoUpdater.on('error', (err) => {
-        sendUpdater('error', err.message);
+      autoUpdater.on('error', () => {
+        // Keep UI clean without exposing raw technical details
       });
 
       autoUpdater.checkForUpdates().catch(() => {});

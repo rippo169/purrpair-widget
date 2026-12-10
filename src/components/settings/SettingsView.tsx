@@ -60,7 +60,7 @@ export const SettingsView: React.FC = () => {
   }, []);
 
   const handleCheckUpdates = async () => {
-    setUpdateStatus({ status: 'checking', message: 'Checking GitHub...' });
+    setUpdateStatus({ status: 'checking', message: 'Checking...' });
     const res = await window.purrpairAPI?.checkForUpdates();
     if (res) setUpdateStatus(res);
   };

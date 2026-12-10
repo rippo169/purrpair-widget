@@ -1,6 +1,6 @@
 {
   "name": "purrpair-couple-widget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cozy 4-Season Pixel Couple Desktop Widget for Windows",
   "main": "dist-electron/main.js",
   "scripts": {
