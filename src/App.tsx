@@ -67,11 +67,19 @@ export const App: React.FC = () => {
   }, [isToastMode, hydrate]);
 
   useEffect(() => {
-    if (isToastMode || !hydrated) return;
+    if (isToastMode || !hydrated || !onboarded) return;
     if (supabaseCreds.supabaseUrl && supabaseCreds.supabaseAnonKey && supabaseCreds.roomCode) {
       connectSupabase(supabaseCreds);
     }
-  }, [isToastMode, hydrated, supabaseCreds.supabaseUrl, supabaseCreds.supabaseAnonKey, supabaseCreds.roomCode]);
+  }, [
+    isToastMode,
+    hydrated,
+    onboarded,
+    mySlot,
+    supabaseCreds.supabaseUrl,
+    supabaseCreds.supabaseAnonKey,
+    supabaseCreds.roomCode,
+  ]);
 
   useEffect(() => {
     if (isToastMode || !window.purrpairAPI) return;

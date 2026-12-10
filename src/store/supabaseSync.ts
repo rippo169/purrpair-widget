@@ -68,15 +68,27 @@ export async function connectSupabase(creds: SupabaseCredentials): Promise<void>
     channel
       .on('presence', { event: 'sync' }, () => {
         if (!channel) return;
-        const state = channel.presenceState();
-        const online: PartnerSlot[] = [];
-        if (state['partner_1']?.length) online.push('partner_1');
-        if (state['partner_2']?.length) online.push('partner_2');
-        useWidgetStore.getState().setOnlineSlots(online);
+        const state = channel.presenceState<{ slot?: PartnerSlot }>();
+        const online = new Set<PartnerSlot>();
+        if (state['partner_1']?.length) online.add('partner_1');
+        if (state['partner_2']?.length) online.add('partner_2');
+        for (const entries of Object.values(state)) {
+          for (const entry of entries) {
+            if (entry?.slot === 'partner_1' || entry?.slot === 'partner_2') {
+              online.add(entry.slot);
+            }
+          }
+        }
+        useWidgetStore.getState().setOnlineSlots(Array.from(online));
       })
       .on('broadcast', { event: 'nudge' }, ({ payload }) => {
         if (payload?.fromSlot && payload.fromSlot !== useWidgetStore.getState().mySlot) {
           useWidgetStore.getState().pushNudge(payload.type as NudgeType, payload.fromSlot);
+        }
+      })
+      .on('broadcast', { event: 'state_sync' }, ({ payload }) => {
+        if (payload?.fromSlot && payload.fromSlot !== useWidgetStore.getState().mySlot && payload?.snapshot) {
+          useWidgetStore.getState().applyRemoteSnapshot(payload.snapshot as SharedSyncPayload);
         }
       })
       .on(
@@ -120,7 +132,18 @@ export function schedulePushSharedState(): void {
 
 export async function pushSharedStateNow(): Promise<void> {
   if (!client || !activeRoomCode) return;
+  const mySlot = useWidgetStore.getState().mySlot;
   const snapshot = useWidgetStore.getState().getSharedSnapshot();
+
+  // Broadcast immediately for <50ms real-time updates
+  if (channel) {
+    channel.send({
+      type: 'broadcast',
+      event: 'state_sync',
+      payload: { fromSlot: mySlot, snapshot },
+    });
+  }
+
   await client.from('couple_rooms').upsert(
     {
       room_code: activeRoomCode,

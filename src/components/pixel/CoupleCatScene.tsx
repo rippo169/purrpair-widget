@@ -41,7 +41,7 @@ function getMoodBehavior(
   if (isFocusing || mood === 'focused') {
     // At the study desk on the right
     return {
-      xPct: slotIdx === 0 ? 73 : 83,
+      xPct: slotIdx === 0 ? 68 : 84,
       bottomPx: 34,
       flipX: false,
       pose: 'study',
@@ -51,7 +51,7 @@ function getMoodBehavior(
   if (mood === 'sleepy' || mood === 'tired') {
     // Curled up sleeping on the cozy pixel couch on the left
     return {
-      xPct: slotIdx === 0 ? 15 : 28,
+      xPct: slotIdx === 0 ? 14 : 30,
       bottomPx: 40,
       flipX: slotIdx === 1,
       pose: 'sleep',
@@ -81,7 +81,7 @@ function getMoodBehavior(
   if (mood === 'missing') {
     // Gazing out the 4-season window with rising hearts
     return {
-      xPct: slotIdx === 0 ? 44 : 56,
+      xPct: slotIdx === 0 ? 36 : 64,
       bottomPx: 26,
       flipX: slotIdx === 1,
       pose: 'sit',
@@ -91,7 +91,7 @@ function getMoodBehavior(
   if (mood === 'cozy') {
     // Lounging on the center rug with warm tea
     return {
-      xPct: slotIdx === 0 ? 41 : 56,
+      xPct: slotIdx === 0 ? 36 : 64,
       bottomPx: 18,
       flipX: slotIdx === 1,
       pose: 'sit',
