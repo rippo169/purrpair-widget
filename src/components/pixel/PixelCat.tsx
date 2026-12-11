@@ -2,7 +2,21 @@ import React from 'react';
 import { CAT_STYLES, MOODS } from '../../theme/seasons';
 import { CatHatId, CatStyleId, MoodId, SeasonId } from '../../types';
 
-export type CatPose = 'walk' | 'sleep' | 'sit' | 'study' | 'stomp' | 'sulk' | 'held' | 'hug';
+export type CatPose =
+  | 'walk'
+  | 'sleep'
+  | 'sit'
+  | 'study'
+  | 'stomp'
+  | 'sulk'
+  | 'held'
+  | 'hug'
+  | 'gaming'
+  | 'eating'
+  | 'cooking'
+  | 'toilet'
+  | 'shower'
+  | 'bed';
 
 interface Props {
   catStyle: CatStyleId;
@@ -91,23 +105,109 @@ export const PixelCat: React.FC<Props> = ({
   walkFrame = 0,
   isFocusing = false,
   flipX = false,
-  size = 52,
+  size = 54,
   onClick,
   title,
 }) => {
   const c = CAT_STYLES[catStyle] || CAT_STYLES.calico;
-  const expr = isFocusing ? 'glasses' : pose === 'hug' ? 'heart' : MOODS[mood]?.catExpression || 'sparkle';
+  const expr =
+    isFocusing || pose === 'study'
+      ? 'glasses'
+      : pose === 'hug'
+      ? 'heart'
+      : pose === 'sleep' || pose === 'bed'
+      ? 'sleepy'
+      : MOODS[mood]?.catExpression || 'sparkle';
 
   const animClass =
     pose === 'held' || pose === 'stomp'
       ? 'cat-stomp'
-      : pose === 'sleep'
+      : pose === 'sleep' || pose === 'bed'
       ? 'cat-breathe'
-      : pose === 'sulk'
+      : pose === 'sulk' || pose === 'toilet'
       ? ''
       : 'cat-bob';
 
-  // Sleeping curled loaf sprite
+  // 1. Tucked under the bed blanket (Napping / Bed)
+  if (pose === 'bed') {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        shapeRendering="crispEdges"
+        onClick={onClick}
+        className={animClass}
+        style={{
+          cursor: onClick ? 'pointer' : 'grab',
+          transform: flipX ? 'scaleX(-1)' : undefined,
+          filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))',
+        }}
+      >
+        {title && <title>{title}</title>}
+        {/* White Pillow */}
+        <rect x="1" y="6" width="6" height="5" fill="#f8fafc" />
+        {/* Head resting on pillow */}
+        <rect x="2" y="5" width="7" height="5" fill={c.body} />
+        <rect x="2" y="4" width="2" height="2" fill={c.body} />
+        <rect x="6" y="4" width="2" height="2" fill={c.patch || c.body} />
+        {/* Closed sleeping eyes */}
+        <rect x="3" y="7" width="2" height="1" fill="#1e1b2e" />
+        <rect x="6" y="7" width="2" height="1" fill="#1e1b2e" />
+        <rect x="2" y="8" width="1" height="1" fill="#ff9eb5" />
+        {/* Cozy tucked blanket over body */}
+        <rect x="7" y="7" width="8" height="7" fill="#f472b6" />
+        <rect x="7" y="7" width="8" height="2" fill="#fbcfe8" />
+        <rect x="9" y="10" width="6" height="1" fill="#db2777" />
+        {/* Tiny paws peeking over blanket edge */}
+        <rect x="7" y="9" width="2" height="1" fill={c.body} />
+      </svg>
+    );
+  }
+
+  // 2. Submerged in Bubbly Bathtub with Shower Cap (Showering)
+  if (pose === 'shower') {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        shapeRendering="crispEdges"
+        onClick={onClick}
+        className={animClass}
+        style={{
+          cursor: onClick ? 'pointer' : 'grab',
+          transform: flipX ? 'scaleX(-1)' : undefined,
+          filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))',
+        }}
+      >
+        {title && <title>{title}</title>}
+        {/* Cute Pastel Shower Cap */}
+        <rect x="3" y="2" width="9" height="3" fill="#7dd3fc" />
+        <rect x="4" y="1" width="7" height="2" fill="#bae6fd" />
+        <rect x="2" y="4" width="11" height="1" fill="#ffffff" />
+        {/* Cat Head */}
+        <rect x="3" y="5" width="9" height="5" fill={c.body} />
+        {c.patch && <rect x="9" y="5" width="3" height="2" fill={c.patch} />}
+        {/* Happy relaxed eyes */}
+        <rect x="4" y="7" width="2" height="1" fill="#1e1b2e" />
+        <rect x="9" y="7" width="2" height="1" fill="#1e1b2e" />
+        <rect x="3" y="8" width="1" height="1" fill="#ff9eb5" />
+        <rect x="11" y="8" width="1" height="1" fill="#ff9eb5" />
+        <rect x="7" y="8" width="1" height="1" fill="#ff8fa3" />
+        {/* Fluffy Animated Soap Bubbles covering shoulders/chest */}
+        <rect x="1" y="10" width="14" height="4" fill="#ffffff" />
+        <rect x="2" y={walkFrame === 0 ? 9 : 10} width="4" height="3" fill="#e0f2fe" />
+        <rect x="6" y={walkFrame === 1 ? 9 : 10} width="5" height="3" fill="#ffffff" />
+        <rect x="11" y={walkFrame === 0 ? 9 : 10} width="3" height="3" fill="#e0f2fe" />
+        {/* Floating soap bubbles */}
+        <rect x={walkFrame === 0 ? 1 : 2} y="3" width="2" height="2" fill="#bae6fd" />
+        <rect x={walkFrame === 1 ? 13 : 12} y="6" width="2" height="2" fill="#ffffff" />
+      </svg>
+    );
+  }
+
+  // 3. Sleeping curled loaf sprite (on the couch!)
   if (pose === 'sleep') {
     return (
       <svg
@@ -118,7 +218,7 @@ export const PixelCat: React.FC<Props> = ({
         onClick={onClick}
         className={animClass}
         style={{
-          cursor: onClick ? 'pointer' : 'default',
+          cursor: onClick ? 'pointer' : 'grab',
           transform: flipX ? 'scaleX(-1)' : undefined,
           filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))',
         }}
@@ -145,7 +245,7 @@ export const PixelCat: React.FC<Props> = ({
     );
   }
 
-  // Sulking sprite (turned away, drooped ears)
+  // 4. Sulking sprite (turned away, drooped ears)
   if (pose === 'sulk') {
     return (
       <svg
@@ -155,7 +255,7 @@ export const PixelCat: React.FC<Props> = ({
         shapeRendering="crispEdges"
         onClick={onClick}
         style={{
-          cursor: onClick ? 'pointer' : 'default',
+          cursor: onClick ? 'pointer' : 'grab',
           transform: flipX ? 'scaleX(-1)' : undefined,
           filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))',
         }}
@@ -221,7 +321,15 @@ export const PixelCat: React.FC<Props> = ({
       <rect x="4" y="10" width="8" height={pose === 'held' ? 5 : 4} fill={c.body} />
       <rect x="5" y="11" width="5" height={pose === 'held' ? 4 : 3} fill={c.belly} />
 
-      {/* Outstretched hugging arms when pose === 'hug' */}
+      {/* Cooking Chef Apron */}
+      {pose === 'cooking' && (
+        <>
+          <rect x="5" y="11" width="6" height="3" fill="#ffffff" />
+          <rect x="6" y="12" width="4" height="1" fill="#fb7185" />
+        </>
+      )}
+
+      {/* Paws / Activity Props */}
       {pose === 'hug' && (
         <>
           <rect x="12" y="10" width="3" height="2" fill={c.body} />
@@ -229,7 +337,57 @@ export const PixelCat: React.FC<Props> = ({
         </>
       )}
 
-      {/* Paws */}
+      {/* GAMING: Holding Pixel Controller with Animated Button Tapping */}
+      {pose === 'gaming' && (
+        <>
+          <rect x="4" y="11" width="7" height="3" fill="#18181b" />
+          <rect x="5" y="12" width="1" height="1" fill={walkFrame === 0 ? '#4ade80' : '#38bdf8'} />
+          <rect x="9" y="12" width="1" height="1" fill={walkFrame === 1 ? '#fb7185' : '#facc15'} />
+          <rect x={walkFrame === 0 ? 4 : 5} y="10" width="2" height="1" fill={c.body} />
+          <rect x={walkFrame === 1 ? 9 : 8} y="10" width="2" height="1" fill={c.body} />
+        </>
+      )}
+
+      {/* EATING: Chopsticks lifting noodles + chomping mouth */}
+      {pose === 'eating' && (
+        <>
+          <rect x="11" y={walkFrame === 0 ? 7 : 9} width="4" height="1" fill="#b45309" />
+          <rect x="12" y={walkFrame === 0 ? 8 : 10} width="2" height="3" fill="#fde047" />
+          <rect x="10" y="11" width="5" height="3" fill="#fb7185" />
+          <rect x="11" y="10" width="3" height="1" fill="#fef08a" />
+          {/* Chomping mouth */}
+          {walkFrame === 0 && <rect x="7" y="9" width="2" height="1" fill="#be123c" />}
+        </>
+      )}
+
+      {/* COOKING: Holding sizzling pan / steaming coffee mug */}
+      {pose === 'cooking' && (
+        <>
+          <rect x="11" y="11" width="4" height="2" fill="#334155" />
+          <rect x="12" y={walkFrame === 0 ? 10 : 9} width="2" height="1" fill="#facc15" />
+          <rect x="12" y={walkFrame === 0 ? 7 : 6} width="1" height="2" fill="rgba(255,255,255,0.75)" />
+        </>
+      )}
+
+      {/* TOILET: Holding glowing mini phone while sitting on toilet */}
+      {pose === 'toilet' && (
+        <>
+          <rect x="5" y="11" width="4" height="3" fill="#334155" />
+          <rect x="6" y="11" width="2" height="2" fill={walkFrame === 0 ? '#7dd3fc' : '#bae6fd'} />
+          {/* Tiny concentration sweat drop */}
+          <rect x="12" y={walkFrame === 0 ? 5 : 6} width="1" height="2" fill="#60a5fa" />
+        </>
+      )}
+
+      {/* STUDY / LOCKED IN: Rapidly typing paws on laptop */}
+      {pose === 'study' && (
+        <>
+          <rect x={walkFrame === 0 ? 11 : 12} y="11" width="2" height="1" fill={c.body} />
+          <rect x={walkFrame === 1 ? 11 : 12} y="12" width="2" height="1" fill={c.shade} />
+        </>
+      )}
+
+      {/* Feet / Walking Paws */}
       {pose === 'held' ? (
         <>
           <rect x="2" y="11" width="2" height="2" fill={c.shade} />
@@ -273,8 +431,8 @@ export const PixelCat: React.FC<Props> = ({
       {hat === 'none' && season === 'summer' && <rect x="11" y="2" width="2" height="2" fill="#fde047" />}
       {hat === 'none' && season === 'autumn' && <rect x="10" y="2" width="2" height="2" fill="#ff7b3b" />}
 
-      {/* Cheeks (extra rosy when Shy!) */}
-      {expr === 'shy' ? (
+      {/* Cheeks */}
+      {expr === 'shy' || pose === 'toilet' ? (
         <>
           <rect x="3" y="8" width="2" height="1" fill="#ff6b9d" />
           <rect x="10" y="8" width="2" height="1" fill="#ff6b9d" />
@@ -289,7 +447,7 @@ export const PixelCat: React.FC<Props> = ({
       {/* Nose */}
       <rect x="7" y="8" width="1" height="1" fill="#ff8fa3" />
 
-      {/* Eyes per distinct mood */}
+      {/* Eyes */}
       {pose === 'held' ? (
         <>
           <rect x="4" y="6" width="2" height="2" fill="#1e1b2e" />
@@ -313,14 +471,12 @@ export const PixelCat: React.FC<Props> = ({
         </>
       ) : expr === 'shy' ? (
         <>
-          {/* Cute curved happy shy eyes */}
           <rect x="4" y="6" width="2" height="1" fill="#1e1b2e" />
           <rect x="9" y="6" width="2" height="1" fill="#1e1b2e" />
           <rect x="6" y="8" width="3" height="1" fill="#ff8fa3" />
         </>
       ) : expr === 'sad' ? (
         <>
-          {/* Sad eyes + blue pixel teardrop */}
           <rect x="5" y="6" width="1" height="2" fill="#1e1b2e" />
           <rect x="9" y="6" width="1" height="2" fill="#1e1b2e" />
           <rect x="4" y="8" width="1" height="2" fill="#60a5fa" />

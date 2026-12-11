@@ -92,7 +92,7 @@ function getActivityPose(
 
   if (room === 'living') {
     if (act === 'gaming') {
-      return { xPct: slotIdx === 0 ? 64 : 80, bottomPx: 20, flipX: false, pose: 'sit', propBadge: '🎮' };
+      return { xPct: slotIdx === 0 ? 63 : 78, bottomPx: 22, flipX: false, pose: 'gaming', propBadge: '🎮' };
     }
     if (mood === 'sleepy' || mood === 'tired') {
       return { xPct: slotIdx === 0 ? 15 : 29, bottomPx: 38, flipX: slotIdx === 1, pose: 'sleep', propBadge: '💤' };
@@ -102,23 +102,23 @@ function getActivityPose(
 
   if (room === 'kitchen') {
     if (act === 'eating') {
-      return { xPct: slotIdx === 0 ? 58 : 74, bottomPx: 26, flipX: slotIdx === 1, pose: 'sit', propBadge: '🍜' };
+      return { xPct: slotIdx === 0 ? 62 : 76, bottomPx: 28, flipX: slotIdx === 1, pose: 'eating', propBadge: '🍜' };
     }
-    return { xPct: slotIdx === 0 ? 28 : 42, bottomPx: 20, flipX: false, pose: 'sit', propBadge: '☕' };
+    return { xPct: slotIdx === 0 ? 28 : 42, bottomPx: 28, flipX: false, pose: 'cooking', propBadge: '☕' };
   }
 
   if (room === 'bathroom') {
     if (act === 'shower') {
-      return { xPct: slotIdx === 0 ? 70 : 82, bottomPx: 34, flipX: slotIdx === 1, pose: 'sit', propBadge: '🫧' };
+      return { xPct: slotIdx === 0 ? 74 : 83, bottomPx: 36, flipX: slotIdx === 1, pose: 'shower', propBadge: '🫧' };
     }
-    return { xPct: slotIdx === 0 ? 22 : 34, bottomPx: 26, flipX: false, pose: 'sit', propBadge: '🧻' };
+    return { xPct: slotIdx === 0 ? 15 : 22, bottomPx: 42, flipX: false, pose: 'toilet', propBadge: '📱' };
   }
 
   // Study / Bedroom
   if (act === 'napping' || mood === 'sleepy' || mood === 'tired') {
-    return { xPct: slotIdx === 0 ? 16 : 30, bottomPx: 36, flipX: slotIdx === 1, pose: 'sleep', propBadge: '💤' };
+    return { xPct: slotIdx === 0 ? 18 : 29, bottomPx: 38, flipX: false, pose: 'bed', propBadge: '💤' };
   }
-  return { xPct: slotIdx === 0 ? 68 : 82, bottomPx: 34, flipX: false, pose: 'study', propBadge: '📖' };
+  return { xPct: slotIdx === 0 ? 68 : 80, bottomPx: 34, flipX: false, pose: 'study', propBadge: '💻' };
 }
 
 const ROOM_ORDER: RoomId[] = ['living', 'kitchen', 'bathroom', 'study'];
@@ -156,10 +156,17 @@ export const CoupleCatScene: React.FC<Props> = ({
   const [bubbleDraft, setBubbleDraft] = useState('');
 
   const [draggingSlot, setDraggingSlot] = useState<PartnerSlot | null>(null);
-  const [droppedPos, setDroppedPos] = useState<
-    Partial<Record<PartnerSlot, { xPct: number; bottomPx: number; expiresAt: number }>>
+  const [dragState, setDragState] = useState<
+    Partial<Record<PartnerSlot, { xPct: number; bottomPx: number; phase: 'held' | 'landed' | 'returning' }>>
   >({});
+  const dragTimersRef = useRef<Partial<Record<PartnerSlot, ReturnType<typeof setTimeout>[]>>>({});
   const dragMovedRef = useRef(false);
+
+  const clearDragTimers = (slot: PartnerSlot) => {
+    const timers = dragTimersRef.current[slot] || [];
+    timers.forEach((t) => clearTimeout(t));
+    dragTimersRef.current[slot] = [];
+  };
 
   useEffect(() => {
     const frameTimer = setInterval(() => {
@@ -219,6 +226,7 @@ export const CoupleCatScene: React.FC<Props> = ({
   const handleCatPointerDown = (slot: PartnerSlot, e: React.PointerEvent) => {
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    clearDragTimers(slot);
     dragMovedRef.current = false;
     setDraggingSlot(slot);
   };
@@ -229,9 +237,9 @@ export const CoupleCatScene: React.FC<Props> = ({
     const rect = roomRef.current.getBoundingClientRect();
     const xPct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
     const bottomPx = Math.max(10, Math.min(145, rect.bottom - e.clientY - 18));
-    setDroppedPos((prev) => ({
+    setDragState((prev) => ({
       ...prev,
-      [slot]: { xPct, bottomPx, expiresAt: Date.now() + 9000 },
+      [slot]: { xPct, bottomPx, phase: 'held' },
     }));
   };
 
@@ -247,7 +255,35 @@ export const CoupleCatScene: React.FC<Props> = ({
         setBubbleDraft(me.speechBubble || '');
         setEditingMyBubble(true);
       }
+      return;
     }
+
+    // 1. Land with cute bounce where dropped (~2 seconds)
+    setDragState((prev) => {
+      const cur = prev[slot];
+      if (!cur) return prev;
+      return { ...prev, [slot]: { ...cur, bottomPx: 18, phase: 'landed' } };
+    });
+
+    // 2. After 2s, visibly trot back to the cat's selected activity/mood spot!
+    const t1 = setTimeout(() => {
+      setDragState((prev) => {
+        const cur = prev[slot];
+        if (!cur) return prev;
+        return { ...prev, [slot]: { ...cur, phase: 'returning' } };
+      });
+    }, 2000);
+
+    // 3. Arrive at activity spot and resume full activity animation
+    const t2 = setTimeout(() => {
+      setDragState((prev) => {
+        const copy = { ...prev };
+        delete copy[slot];
+        return copy;
+      });
+    }, 3500);
+
+    dragTimersRef.current[slot] = [t1, t2];
   };
 
   const nowTs = Date.now();
@@ -259,32 +295,41 @@ export const CoupleCatScene: React.FC<Props> = ({
   const p2Room: RoomId = hugActive ? 'living' : getPartnerRoom(partner2, isFocusing);
 
   const computeSpot = (p: PartnerProfile, idx: 0 | 1, roam: { x: number; flip: boolean }): CatSpot => {
-    const custom = droppedPos[p.slot];
-    if (draggingSlot === p.slot && custom) {
-      return { xPct: custom.xPct, bottomPx: custom.bottomPx, flipX: false, pose: 'held', propBadge: '💕' };
+    const baseTarget = hugActive || isCuddling
+      ? {
+          xPct: idx === 0 ? 45 : 55,
+          bottomPx: 18,
+          flipX: idx === 1,
+          pose: 'hug' as CatPose,
+          propBadge: idx === 0 ? '🫂💞' : undefined,
+        }
+      : yarnActive && activeRoom === 'living'
+      ? {
+          xPct: idx === 0 ? Math.max(16, yarnX - 11) : Math.min(84, yarnX + 11),
+          bottomPx: 18,
+          flipX: idx === 1,
+          pose: 'walk' as CatPose,
+          propBadge: '🧶',
+        }
+      : getActivityPose(p, activeRoom, idx, roam.x, roam.flip, isFocusing);
+
+    const ds = dragState[p.slot];
+    if (ds?.phase === 'held') {
+      return { xPct: ds.xPct, bottomPx: ds.bottomPx, flipX: false, pose: 'held', propBadge: '💕' };
     }
-    if (custom && custom.expiresAt > nowTs) {
-      return { xPct: custom.xPct, bottomPx: Math.min(custom.bottomPx, 48), flipX: idx === 1, pose: 'sit', propBadge: '🐾' };
+    if (ds?.phase === 'landed') {
+      return { xPct: ds.xPct, bottomPx: 18, flipX: idx === 1, pose: 'sit', propBadge: '🐾' };
     }
-    if (hugActive || isCuddling) {
+    if (ds?.phase === 'returning') {
       return {
-        xPct: idx === 0 ? 45 : 55,
-        bottomPx: 18,
-        flipX: idx === 1,
-        pose: 'hug',
-        propBadge: idx === 0 ? '🫂💞' : undefined,
-      };
-    }
-    if (yarnActive && activeRoom === 'living') {
-      return {
-        xPct: idx === 0 ? Math.max(16, yarnX - 11) : Math.min(84, yarnX + 11),
-        bottomPx: 18,
-        flipX: idx === 1,
+        xPct: baseTarget.xPct,
+        bottomPx: baseTarget.bottomPx,
+        flipX: baseTarget.xPct < ds.xPct,
         pose: 'walk',
-        propBadge: '🧶',
+        propBadge: '🐾',
       };
     }
-    return getActivityPose(p, activeRoom, idx, roam.x, roam.flip, isFocusing);
+    return baseTarget;
   };
 
   const effectiveSky = resolveEffectiveSky(skyMode);
