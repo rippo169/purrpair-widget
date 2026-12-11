@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { CAT_HAT_CATALOG, ROOM_DECOR_CATALOG } from '../../data/shopCatalog';
+import { ROOMS } from '../../theme/seasons';
+import { RoomId } from '../../types';
 import { useWidgetStore } from '../../store/useWidgetStore';
 import { PixelCat } from '../pixel/PixelCat';
 
@@ -23,6 +25,7 @@ export const ShopView: React.FC = () => {
   } = useWidgetStore();
 
   const [tab, setTab] = useState<'decor' | 'hats'>('decor');
+  const [roomFilter, setRoomFilter] = useState<'all' | RoomId>('all');
   const [bubbleText, setBubbleText] = useState(partners[mySlot].speechBubble || '');
   const [flashMsg, setFlashMsg] = useState<string | null>(null);
 
@@ -79,60 +82,83 @@ export const ShopView: React.FC = () => {
       </div>
 
       {tab === 'decor' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
-          {ROOM_DECOR_CATALOG.map((item) => {
-            const isUnlocked = unlockedDecor.includes(item.id);
-            const isPlaced = placedDecor.includes(item.id);
-            const canAfford = pawCoins >= item.price;
-
-            return (
-              <div
-                key={item.id}
-                className="pixel-card"
-                style={{
-                  padding: 10,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: 7,
-                  borderColor: isPlaced ? 'var(--pp-border-bright)' : undefined,
-                }}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            <button
+              className={`pixel-btn ${roomFilter === 'all' ? 'pixel-btn-primary' : ''}`}
+              onClick={() => setRoomFilter('all')}
+            >
+              All Rooms
+            </button>
+            {(['living', 'kitchen', 'bathroom', 'study'] as RoomId[]).map((rid) => (
+              <button
+                key={rid}
+                className={`pixel-btn ${roomFilter === rid ? 'pixel-btn-primary' : ''}`}
+                onClick={() => setRoomFilter(rid)}
               >
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 700 }}>
-                      {item.emoji} {item.name}
-                    </span>
-                    <span className="pixel-badge">{isUnlocked ? 'OWNED' : `🪙 ${item.price}`}</span>
-                  </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--pp-text-muted)', marginTop: 4 }}>
-                    {item.description}
-                  </div>
-                </div>
+                {ROOMS[rid].emoji} {ROOMS[rid].label}
+              </button>
+            ))}
+          </div>
 
-                {isUnlocked ? (
-                  <button
-                    className={`pixel-btn ${isPlaced ? 'pixel-btn-primary' : ''}`}
-                    onClick={() => togglePlacedDecor(item.id)}
-                  >
-                    {isPlaced ? '✓ PLACED IN ROOM' : '+ PLACE IN ROOM'}
-                  </button>
-                ) : (
-                  <button
-                    className={`pixel-btn ${canAfford ? 'pixel-btn-primary' : ''}`}
-                    disabled={!canAfford}
-                    style={{ opacity: canAfford ? 1 : 0.55 }}
-                    onClick={() => {
-                      const ok = buyDecor(item.id, item.price);
-                      showFlash(ok ? `Unlocked ${item.name} for your shared room!` : 'Not enough Paw Coins yet!');
-                    }}
-                  >
-                    {canAfford ? `BUY FOR 🪙 ${item.price}` : `NEED 🪙 ${item.price - pawCoins} MORE`}
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
+            {ROOM_DECOR_CATALOG.filter((item) => roomFilter === 'all' || item.room === roomFilter).map((item) => {
+              const isUnlocked = unlockedDecor.includes(item.id);
+              const isPlaced = placedDecor.includes(item.id);
+              const canAfford = pawCoins >= item.price;
+
+              return (
+                <div
+                  key={item.id}
+                  className="pixel-card"
+                  style={{
+                    padding: 10,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 7,
+                    borderColor: isPlaced ? 'var(--pp-border-bright)' : undefined,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+                        {item.emoji} {item.name}
+                      </span>
+                      <span className="pixel-badge">{isUnlocked ? 'OWNED' : `🪙 ${item.price}`}</span>
+                    </div>
+                    <div style={{ fontSize: 10.5, color: 'var(--pp-accent2)', marginTop: 2, fontWeight: 700 }}>
+                      {ROOMS[item.room].emoji} {ROOMS[item.room].label}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--pp-text-muted)', marginTop: 3 }}>
+                      {item.description}
+                    </div>
+                  </div>
+
+                  {isUnlocked ? (
+                    <button
+                      className={`pixel-btn ${isPlaced ? 'pixel-btn-primary' : ''}`}
+                      onClick={() => togglePlacedDecor(item.id)}
+                    >
+                      {isPlaced ? '✓ PLACED IN ROOM' : '+ PLACE IN ROOM'}
+                    </button>
+                  ) : (
+                    <button
+                      className={`pixel-btn ${canAfford ? 'pixel-btn-primary' : ''}`}
+                      disabled={!canAfford}
+                      style={{ opacity: canAfford ? 1 : 0.55 }}
+                      onClick={() => {
+                        const ok = buyDecor(item.id, item.price);
+                        showFlash(ok ? `Unlocked ${item.name} for your shared room!` : 'Not enough Paw Coins yet!');
+                      }}
+                    >
+                      {canAfford ? `BUY FOR 🪙 ${item.price}` : `NEED 🪙 ${item.price - pawCoins} MORE`}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

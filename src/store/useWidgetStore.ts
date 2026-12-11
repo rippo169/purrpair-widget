@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { getDailyPromptForDate } from '../data/promptsDeck';
+import { ACTIVITIES } from '../theme/seasons';
 import {
   ActiveTab,
+  ActivityId,
   AlarmItem,
   CatHatId,
   CatStyleId,
@@ -19,6 +21,7 @@ import {
   PartnerProfile,
   PartnerSlot,
   RoomDecorId,
+  RoomId,
   ScheduleTask,
   SeasonId,
   SkyMode,
@@ -69,6 +72,7 @@ export interface WidgetStore {
   viewMode: WindowViewMode;
   isAlwaysOnTop: boolean;
   personalSeason: SeasonId;
+  activeRoom: RoomId;
   skyMode: SkyMode;
   darkMode: boolean;
   opacity: number;
@@ -120,6 +124,7 @@ export interface WidgetStore {
   setViewMode: (mode: WindowViewMode) => void;
   setAlwaysOnTop: (pinned: boolean) => void;
   setSeason: (season: SeasonId) => void;
+  setActiveRoom: (room: RoomId) => void;
   setSkyMode: (mode: SkyMode) => void;
   setSyncSeasonEnabled: (enabled: boolean) => void;
   setDarkMode: (dark: boolean) => void;
@@ -139,8 +144,9 @@ export interface WidgetStore {
   setSyncStatus: (status: 'local' | 'connecting' | 'connected' | 'error', err?: string | null) => void;
   setOnlineSlots: (onlineSlots: PartnerSlot[]) => void;
 
-  // Moods & Nudges
+  // Moods, Activities & Nudges
   setMyMood: (mood: MoodId, status: string) => void;
+  setMyActivity: (activity: ActivityId) => void;
   pushNudge: (type: NudgeType, fromSlot?: PartnerSlot) => void;
   addNotification: (tab: ActiveTab, icon: string, text: string) => void;
   markTabRead: (tab: ActiveTab) => void;
@@ -217,9 +223,11 @@ const initialPartners: Record<PartnerSlot, PartnerProfile> = {
     slot: 'partner_1',
     nickname: 'Me',
     catStyle: 'calico',
-    mood: 'cozy',
-    moodStatus: 'Ready for a cozy day',
+    mood: 'happy',
+    moodStatus: 'Having a good day!',
     moodUpdatedAt: new Date().toISOString(),
+    activity: 'chilling',
+    activityUpdatedAt: new Date().toISOString(),
     dndEnabled: false,
     lastSeenAt: new Date().toISOString(),
     isOnline: true,
@@ -231,6 +239,8 @@ const initialPartners: Record<PartnerSlot, PartnerProfile> = {
     mood: 'happy',
     moodStatus: 'Thinking of you ~',
     moodUpdatedAt: new Date().toISOString(),
+    activity: 'chilling',
+    activityUpdatedAt: new Date().toISOString(),
     dndEnabled: false,
     lastSeenAt: new Date().toISOString(),
     isOnline: false,
@@ -320,6 +330,7 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
   viewMode: 'compact',
   isAlwaysOnTop: false,
   personalSeason: 'spring',
+  activeRoom: 'living',
   skyMode: 'auto',
   darkMode: true,
   opacity: 0.93,
@@ -535,6 +546,8 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
     }
   },
 
+  setActiveRoom: (room) => set({ activeRoom: room }),
+
   setSkyMode: (mode) => {
     set({ skyMode: mode });
     get().persistLocal();
@@ -720,6 +733,32 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       moodLogs: [entry, ...s.moodLogs].slice(0, 120),
       pawCoins: (s.pawCoins || 0) + 5,
     }));
+    get().persistLocal();
+    get()._onSharedMutate?.();
+  },
+
+  setMyActivity: (activity) => {
+    const slot = get().mySlot;
+    const now = new Date().toISOString();
+    const actMeta = ACTIVITIES[activity];
+    const isHug = activity === 'missing';
+    const hugExpiresAt = isHug ? new Date(Date.now() + 9000).toISOString() : undefined;
+
+    set((s) => ({
+      activeRoom: actMeta.room,
+      partners: {
+        ...s.partners,
+        [slot]: {
+          ...s.partners[slot],
+          activity,
+          activityUpdatedAt: now,
+          hugExpiresAt: isHug ? hugExpiresAt : s.partners[slot].hugExpiresAt,
+        },
+      },
+    }));
+    if (isHug) {
+      get().pushNudge('hug', slot);
+    }
     get().persistLocal();
     get()._onSharedMutate?.();
   },
@@ -1104,7 +1143,7 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       });
     }
 
-    // 2. Mood change from partner
+    // 2. Mood or Activity change from partner
     if (
       remoteOther &&
       remoteOther.moodUpdatedAt &&
@@ -1127,7 +1166,26 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
         incomingNotifs.push({
           tab: 'moods',
           icon: '✨',
-          text: `${partnerName} updated mood to ${remoteOther.mood}`,
+          text: `${partnerName} is feeling ${remoteOther.mood}`,
+        });
+      }
+    }
+
+    if (
+      remoteOther &&
+      remoteOther.activityUpdatedAt &&
+      remoteOther.activityUpdatedAt !== prevOther.activityUpdatedAt &&
+      remoteOther.activity
+    ) {
+      const act = ACTIVITIES[remoteOther.activity];
+      if (act) {
+        incomingNotifs.push({
+          tab: 'moods',
+          icon: act.emoji,
+          text:
+            remoteOther.activity === 'missing'
+              ? `${partnerName} misses you & sent a hug! 🫂`
+              : `${partnerName}: ${act.label}`,
         });
       }
     }

@@ -1,7 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AUTO_SPEECH_LINES } from '../../data/shopCatalog';
-import { SEASONS } from '../../theme/seasons';
-import { MoodId, NudgeEvent, PartnerProfile, PartnerSlot, RoomDecorId, SeasonId, SkyMode } from '../../types';
+import { ACTIVITIES, ROOMS, SEASONS } from '../../theme/seasons';
+import {
+  ActivityId,
+  MoodId,
+  NudgeEvent,
+  PartnerProfile,
+  PartnerSlot,
+  RoomDecorId,
+  RoomId,
+  SeasonId,
+  SkyMode,
+} from '../../types';
 import { CatPose, PixelCat } from './PixelCat';
 import { SeasonParticles } from './SeasonParticles';
 
@@ -9,6 +19,7 @@ interface Props {
   partner1: PartnerProfile;
   partner2: PartnerProfile;
   mySlot: PartnerSlot;
+  activeRoom: RoomId;
   season: SeasonId;
   skyMode: SkyMode;
   darkMode: boolean;
@@ -16,6 +27,7 @@ interface Props {
   pawCoins: number;
   placedDecor: RoomDecorId[];
   recentNudges: NudgeEvent[];
+  onSelectRoom: (room: RoomId) => void;
   onPetPartner: () => void;
   onOpenShop: () => void;
   onSetSpeechBubble: (text: string) => void;
@@ -23,7 +35,7 @@ interface Props {
 
 const NUDGE_ICONS: Record<string, string> = {
   heart: '💖',
-  hug: '🫂',
+  hug: '🫂💞',
   pet: '🐾',
   coffee: '☕',
   treat: '🐟💖',
@@ -53,38 +65,69 @@ const SKY_GRADIENTS: Record<'sunrise' | 'day' | 'sunset' | 'night', [string, str
   night: ['#0f172a', '#24204a'],
 };
 
-function getMoodBehavior(
-  mood: MoodId,
-  isFocusing: boolean,
+function getPartnerRoom(p: PartnerProfile, isFocusing: boolean): RoomId {
+  if (isFocusing) return 'study';
+  const act = p.activity || 'chilling';
+  return ACTIVITIES[act]?.room || 'living';
+}
+
+function getActivityPose(
+  p: PartnerProfile,
+  room: RoomId,
   slotIdx: 0 | 1,
   roamX: number,
-  facingLeft: boolean
+  facingLeft: boolean,
+  isFocusing: boolean
 ): CatSpot {
-  if (isFocusing || mood === 'focused') {
-    return { xPct: slotIdx === 0 ? 68 : 84, bottomPx: 34, flipX: false, pose: 'study', propBadge: '📖' };
-  }
-  if (mood === 'sleepy' || mood === 'tired') {
-    return { xPct: slotIdx === 0 ? 14 : 30, bottomPx: 40, flipX: slotIdx === 1, pose: 'sleep', propBadge: '💤' };
-  }
+  const act: ActivityId = isFocusing ? 'locked_in' : p.activity || 'chilling';
+  const mood: MoodId = p.mood;
+
+  // Mood overrides for strong emotions inside their room
   if (mood === 'sulking') {
-    return { xPct: slotIdx === 0 ? 9 : 88, bottomPx: 18, flipX: slotIdx === 1, pose: 'sulk', propBadge: '🌧️' };
+    return { xPct: slotIdx === 0 ? 10 : 88, bottomPx: 18, flipX: slotIdx === 1, pose: 'sulk', propBadge: '🌧️' };
   }
   if (mood === 'mad' || mood === 'stressed') {
     return { xPct: roamX, bottomPx: 18, flipX: facingLeft, pose: 'stomp', propBadge: '💢' };
   }
-  if (mood === 'missing') {
-    return { xPct: slotIdx === 0 ? 36 : 64, bottomPx: 26, flipX: slotIdx === 1, pose: 'sit', propBadge: '💗' };
+
+  if (room === 'living') {
+    if (act === 'gaming') {
+      return { xPct: slotIdx === 0 ? 64 : 80, bottomPx: 20, flipX: false, pose: 'sit', propBadge: '🎮' };
+    }
+    if (mood === 'sleepy' || mood === 'tired') {
+      return { xPct: slotIdx === 0 ? 15 : 29, bottomPx: 38, flipX: slotIdx === 1, pose: 'sleep', propBadge: '💤' };
+    }
+    return { xPct: roamX, bottomPx: 18, flipX: facingLeft, pose: 'walk', propBadge: mood === 'sad' ? '💧' : mood === 'shy' ? '💗' : undefined };
   }
-  if (mood === 'cozy') {
-    return { xPct: slotIdx === 0 ? 36 : 64, bottomPx: 18, flipX: slotIdx === 1, pose: 'sit', propBadge: '🍵' };
+
+  if (room === 'kitchen') {
+    if (act === 'eating') {
+      return { xPct: slotIdx === 0 ? 58 : 74, bottomPx: 26, flipX: slotIdx === 1, pose: 'sit', propBadge: '🍜' };
+    }
+    return { xPct: slotIdx === 0 ? 28 : 42, bottomPx: 20, flipX: false, pose: 'sit', propBadge: '☕' };
   }
-  return { xPct: roamX, bottomPx: 18, flipX: facingLeft, pose: 'walk', propBadge: '✨' };
+
+  if (room === 'bathroom') {
+    if (act === 'shower') {
+      return { xPct: slotIdx === 0 ? 70 : 82, bottomPx: 34, flipX: slotIdx === 1, pose: 'sit', propBadge: '🫧' };
+    }
+    return { xPct: slotIdx === 0 ? 22 : 34, bottomPx: 26, flipX: false, pose: 'sit', propBadge: '🧻' };
+  }
+
+  // Study / Bedroom
+  if (act === 'napping' || mood === 'sleepy' || mood === 'tired') {
+    return { xPct: slotIdx === 0 ? 16 : 30, bottomPx: 36, flipX: slotIdx === 1, pose: 'sleep', propBadge: '💤' };
+  }
+  return { xPct: slotIdx === 0 ? 68 : 82, bottomPx: 34, flipX: false, pose: 'study', propBadge: '📖' };
 }
+
+const ROOM_ORDER: RoomId[] = ['living', 'kitchen', 'bathroom', 'study'];
 
 export const CoupleCatScene: React.FC<Props> = ({
   partner1,
   partner2,
   mySlot,
+  activeRoom,
   season,
   skyMode,
   darkMode,
@@ -92,6 +135,7 @@ export const CoupleCatScene: React.FC<Props> = ({
   pawCoins,
   placedDecor,
   recentNudges,
+  onSelectRoom,
   onPetPartner,
   onOpenShop,
   onSetSpeechBubble,
@@ -100,27 +144,23 @@ export const CoupleCatScene: React.FC<Props> = ({
   const roomRef = useRef<HTMLDivElement | null>(null);
 
   const [walkFrame, setWalkFrame] = useState<0 | 1>(0);
-  const [cat1Roam, setCat1Roam] = useState({ x: 36, flip: false });
-  const [cat2Roam, setCat2Roam] = useState({ x: 64, flip: true });
+  const [cat1Roam, setCat1Roam] = useState({ x: 34, flip: false });
+  const [cat2Roam, setCat2Roam] = useState({ x: 60, flip: true });
   const [isCuddling, setIsCuddling] = useState(false);
 
-  // Yarn ball play state
   const [yarnActive, setYarnActive] = useState(false);
   const [yarnX, setYarnX] = useState(50);
 
-  // Auto speech bubble state
   const [autoBubble, setAutoBubble] = useState<{ slot: PartnerSlot; text: string } | null>(null);
   const [editingMyBubble, setEditingMyBubble] = useState(false);
   const [bubbleDraft, setBubbleDraft] = useState('');
 
-  // Drag & Drop cat state
   const [draggingSlot, setDraggingSlot] = useState<PartnerSlot | null>(null);
   const [droppedPos, setDroppedPos] = useState<
     Partial<Record<PartnerSlot, { xPct: number; bottomPx: number; expiresAt: number }>>
   >({});
   const dragMovedRef = useRef(false);
 
-  // Live animation loop
   useEffect(() => {
     const frameTimer = setInterval(() => {
       setWalkFrame((f) => (f === 0 ? 1 : 0));
@@ -137,23 +177,22 @@ export const CoupleCatScene: React.FC<Props> = ({
       });
     }, 2600);
 
-    // Periodic cuddling & cozy auto speech bubbles
     const cozyTimer = setInterval(() => {
       const bothOnline = Boolean(partner1.isOnline && partner2.isOnline);
-      const calm1 = ['cozy', 'happy', 'missing'].includes(partner1.mood);
-      const calm2 = ['cozy', 'happy', 'missing'].includes(partner2.mood);
-      if (bothOnline && calm1 && calm2 && !isFocusing && Math.random() < 0.45) {
+      const calm1 = ['happy', 'shy'].includes(partner1.mood);
+      const calm2 = ['happy', 'shy'].includes(partner2.mood);
+      if (bothOnline && calm1 && calm2 && !isFocusing && Math.random() < 0.35) {
         setIsCuddling(true);
-        setTimeout(() => setIsCuddling(false), 6500);
+        setTimeout(() => setIsCuddling(false), 6000);
       }
 
       if (Math.random() < 0.55) {
         const chosenSlot: PartnerSlot = Math.random() < 0.5 ? 'partner_1' : 'partner_2';
         const line = AUTO_SPEECH_LINES[Math.floor(Math.random() * AUTO_SPEECH_LINES.length)];
         setAutoBubble({ slot: chosenSlot, text: line });
-        setTimeout(() => setAutoBubble(null), 4200);
+        setTimeout(() => setAutoBubble(null), 4000);
       }
-    }, 11000);
+    }, 10000);
 
     return () => {
       clearInterval(frameTimer);
@@ -162,8 +201,8 @@ export const CoupleCatScene: React.FC<Props> = ({
     };
   }, [partner1.isOnline, partner2.isOnline, partner1.mood, partner2.mood, isFocusing]);
 
-  // Yarn ball toss & chase animation
   const tossYarnBall = () => {
+    onSelectRoom('living');
     setYarnActive(true);
     let bounces = 0;
     const iv = setInterval(() => {
@@ -177,7 +216,6 @@ export const CoupleCatScene: React.FC<Props> = ({
     }, 1100);
   };
 
-  // Drag handlers for picking up & playing with either cat
   const handleCatPointerDown = (slot: PartnerSlot, e: React.PointerEvent) => {
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -202,7 +240,6 @@ export const CoupleCatScene: React.FC<Props> = ({
     setDraggingSlot(null);
 
     if (!dragMovedRef.current) {
-      // It was a click rather than a drag!
       if (slot !== mySlot) {
         onPetPartner();
       } else {
@@ -214,6 +251,13 @@ export const CoupleCatScene: React.FC<Props> = ({
   };
 
   const nowTs = Date.now();
+  const hugActive =
+    (partner1.hugExpiresAt && new Date(partner1.hugExpiresAt).getTime() > nowTs) ||
+    (partner2.hugExpiresAt && new Date(partner2.hugExpiresAt).getTime() > nowTs);
+
+  const p1Room: RoomId = hugActive ? 'living' : getPartnerRoom(partner1, isFocusing);
+  const p2Room: RoomId = hugActive ? 'living' : getPartnerRoom(partner2, isFocusing);
+
   const computeSpot = (p: PartnerProfile, idx: 0 | 1, roam: { x: number; flip: boolean }): CatSpot => {
     const custom = droppedPos[p.slot];
     if (draggingSlot === p.slot && custom) {
@@ -222,7 +266,16 @@ export const CoupleCatScene: React.FC<Props> = ({
     if (custom && custom.expiresAt > nowTs) {
       return { xPct: custom.xPct, bottomPx: Math.min(custom.bottomPx, 48), flipX: idx === 1, pose: 'sit', propBadge: '🐾' };
     }
-    if (yarnActive) {
+    if (hugActive || isCuddling) {
+      return {
+        xPct: idx === 0 ? 45 : 55,
+        bottomPx: 18,
+        flipX: idx === 1,
+        pose: 'hug',
+        propBadge: idx === 0 ? '🫂💞' : undefined,
+      };
+    }
+    if (yarnActive && activeRoom === 'living') {
       return {
         xPct: idx === 0 ? Math.max(16, yarnX - 11) : Math.min(84, yarnX + 11),
         bottomPx: 18,
@@ -231,38 +284,66 @@ export const CoupleCatScene: React.FC<Props> = ({
         propBadge: '🧶',
       };
     }
-    if (isCuddling) {
-      return {
-        xPct: idx === 0 ? 45 : 55,
-        bottomPx: 18,
-        flipX: idx === 1,
-        pose: 'sit',
-        propBadge: idx === 0 ? '💞' : undefined,
-      };
-    }
-    return getMoodBehavior(p.mood, isFocusing, idx, roam.x, roam.flip);
+    return getActivityPose(p, activeRoom, idx, roam.x, roam.flip, isFocusing);
   };
-
-  const spot1 = computeSpot(partner1, 0, cat1Roam);
-  const spot2 = computeSpot(partner2, 1, cat2Roam);
 
   const effectiveSky = resolveEffectiveSky(skyMode);
   const [skyTop, skyBottom] = SKY_GRADIENTS[effectiveSky];
   const hasDecor = (id: RoomDecorId) => placedDecor.includes(id);
 
-  const wallBg = darkMode ? '#221a2d' : '#f7edf2';
-  const wainscotBg = darkMode ? '#30243d' : '#ead9e3';
-  const floorBg = darkMode ? '#3e2d3b' : '#d6b8a6';
+  const wallBg =
+    activeRoom === 'bathroom'
+      ? darkMode
+        ? '#1a2738'
+        : '#e8f4fc'
+      : activeRoom === 'kitchen'
+      ? darkMode
+        ? '#29201c'
+        : '#fdf4eb'
+      : darkMode
+      ? '#221a2d'
+      : '#f7edf2';
+  const wainscotBg =
+    activeRoom === 'bathroom'
+      ? darkMode
+        ? '#24384f'
+        : '#cde6f7'
+      : activeRoom === 'kitchen'
+      ? darkMode
+        ? '#3b2c25'
+        : '#f2dec9'
+      : darkMode
+      ? '#30243d'
+      : '#ead9e3';
+  const floorBg =
+    activeRoom === 'bathroom'
+      ? darkMode
+        ? '#2b3e52'
+        : '#b8d7eb'
+      : darkMode
+      ? '#3e2d3b'
+      : '#d6b8a6';
   const couchColor = darkMode ? '#7c4d73' : '#d482a7';
   const couchShade = darkMode ? '#573352' : '#b36188';
   const deskWood = darkMode ? '#6b4735' : '#b57b56';
   const rugColor = theme.accent;
-  const isLampOn = isFocusing || partner1.mood === 'focused' || partner2.mood === 'focused' || effectiveSky === 'night';
+  const isGamingNow = partner1.activity === 'gaming' || partner2.activity === 'gaming';
+  const isEatingNow = partner1.activity === 'eating' || partner2.activity === 'eating';
+  const isShoweringNow = partner1.activity === 'shower' || partner2.activity === 'shower';
+  const isLampOn =
+    isFocusing ||
+    partner1.activity === 'locked_in' ||
+    partner2.activity === 'locked_in' ||
+    effectiveSky === 'night';
 
-  const renderLiveCat = (p: PartnerProfile, spot: CatSpot) => {
+  const renderLiveCat = (p: PartnerProfile, idx: 0 | 1, roam: { x: number; flip: boolean }) => {
+    const myActualRoom = idx === 0 ? p1Room : p2Room;
+    const isVisibleHere = hugActive || myActualRoom === activeRoom;
+    if (!isVisibleHere) return null;
+
+    const spot = computeSpot(p, idx, roam);
     const isPartner = p.slot !== mySlot;
-    const activeBubble =
-      p.speechBubble || (autoBubble?.slot === p.slot ? autoBubble.text : '');
+    const activeBubble = p.speechBubble || (autoBubble?.slot === p.slot ? autoBubble.text : '');
 
     return (
       <div
@@ -275,7 +356,7 @@ export const CoupleCatScene: React.FC<Props> = ({
           left: `${spot.xPct}%`,
           bottom: spot.bottomPx,
           transform: 'translateX(-50%)',
-          transition: draggingSlot === p.slot ? 'none' : 'left 1.8s ease-in-out, bottom 0.5s ease',
+          transition: draggingSlot === p.slot ? 'none' : 'left 1.4s ease-in-out, bottom 0.5s ease',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -284,8 +365,7 @@ export const CoupleCatScene: React.FC<Props> = ({
           cursor: draggingSlot === p.slot ? 'grabbing' : 'grab',
         }}
       >
-        {/* Pixel Speech Bubble */}
-        {activeBubble && draggingSlot !== p.slot && (
+        {activeBubble && draggingSlot !== p.slot && !hugActive && (
           <div
             style={{
               marginBottom: 2,
@@ -307,8 +387,7 @@ export const CoupleCatScene: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Mood Action Bubble */}
-        {spot.propBadge && !activeBubble && (
+        {spot.propBadge && (hugActive || !activeBubble) && (
           <div
             className={spot.pose === 'sleep' ? 'zzz-float' : 'cloud-bob'}
             style={{
@@ -340,7 +419,6 @@ export const CoupleCatScene: React.FC<Props> = ({
           }
         />
 
-        {/* Name Pill + Live Online Dot */}
         <div
           style={{
             display: 'flex',
@@ -352,10 +430,7 @@ export const CoupleCatScene: React.FC<Props> = ({
             background: darkMode ? 'rgba(15,10,22,0.78)' : 'rgba(255,255,255,0.86)',
           }}
         >
-          <span
-            className={p.isOnline ? 'presence-dot-online' : 'presence-dot-offline'}
-            title={p.isOnline ? 'Online now' : 'Away'}
-          />
+          <span className={p.isOnline ? 'presence-dot-online' : 'presence-dot-offline'} />
           <span className="pixel-font" style={{ fontSize: 9.5, color: theme.text }}>
             {p.nickname}
           </span>
@@ -365,360 +440,514 @@ export const CoupleCatScene: React.FC<Props> = ({
   };
 
   return (
-    <div
-      ref={roomRef}
-      className="pixel-card"
-      style={{
-        position: 'relative',
-        height: 224,
-        flexShrink: 0,
-        overflow: 'hidden',
-        background: wallBg,
-      }}
-    >
-      {/* Top-Left Paw Coin Pill -> Opens Cozy Shop & Wardrobe */}
-      <button
-        type="button"
-        onClick={onOpenShop}
-        className="pixel-badge"
-        title="Open Cozy Room Shop & Cat Wardrobe"
-        style={{
-          position: 'absolute',
-          top: 7,
-          left: 8,
-          zIndex: 7,
-          cursor: 'pointer',
-          padding: '2px 7px',
-        }}
-      >
-        🪙 {pawCoins} · 🛍️
-      </button>
-
-      {/* Top-Right Yarn Ball Play Button */}
-      <button
-        type="button"
-        onClick={tossYarnBall}
-        className="pixel-badge"
-        title="Toss a yarn ball for both cats to play!"
-        style={{
-          position: 'absolute',
-          top: 7,
-          right: 8,
-          zIndex: 7,
-          cursor: 'pointer',
-          padding: '2px 7px',
-        }}
-      >
-        🧶 PLAY
-      </button>
-
-      {/* Unlockable Decor: Fairy String Lights */}
-      {hasDecor('fairy-lights') && (
-        <svg
-          width="100%"
-          height="24"
-          viewBox="0 0 360 24"
-          preserveAspectRatio="none"
-          style={{ position: 'absolute', top: 0, left: 0, zIndex: 1, pointerEvents: 'none' }}
-        >
-          <path d="M0,4 Q90,18 180,6 T360,8" fill="none" stroke="#94a3b8" strokeWidth="1.5" />
-          {[32, 76, 120, 168, 214, 260, 306, 340].map((cx, i) => (
-            <rect
-              key={cx}
-              x={cx}
-              y={i % 2 === 0 ? 9 : 12}
-              width="5"
-              height="5"
-              fill={i % 2 === 0 ? '#fef08a' : '#ff9ec4'}
-            />
-          ))}
-        </svg>
-      )}
-
-      {/* Back Wall Wainscoting + Pixel Floor */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 52,
-          height: 36,
-          background: wainscotBg,
-          borderTop: `2px solid ${theme.border}`,
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 52,
-          background: floorBg,
-          borderTop: `2px solid ${theme.border}`,
-        }}
-      />
-
-      {/* Unlockable Decor: Pixel Heart Wall Art (left of window) */}
-      {hasDecor('heart-frame') && (
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 16 16"
-          shapeRendering="crispEdges"
-          style={{ position: 'absolute', top: 44, left: 32, zIndex: 1 }}
-        >
-          <rect x="1" y="1" width="14" height="14" fill="#b57b56" />
-          <rect x="3" y="3" width="10" height="10" fill="#fff1f5" />
-          <rect x="5" y="5" width="2" height="2" fill="#fb7185" />
-          <rect x="9" y="5" width="2" height="2" fill="#fb7185" />
-          <rect x="4" y="6" width="8" height="3" fill="#fb7185" />
-          <rect x="6" y="9" width="4" height="2" fill="#fb7185" />
-          <rect x="7" y="11" width="2" height="1" fill="#fb7185" />
-        </svg>
-      )}
-
-      {/* Unlockable Decor: Cozy Fireplace (right wall) */}
-      {hasDecor('fireplace') && (
-        <svg
-          width="46"
-          height="46"
-          viewBox="0 0 24 24"
-          shapeRendering="crispEdges"
-          style={{ position: 'absolute', right: 86, bottom: 52, zIndex: 1 }}
-        >
-          <rect x="2" y="2" width="20" height="3" fill="#9a6b52" />
-          <rect x="4" y="5" width="16" height="19" fill="#7c4a3a" />
-          <rect x="7" y="10" width="10" height="14" fill="#1e1b2e" />
-          <rect x="9" y="16" width="6" height="6" fill="#f97316" />
-          <rect x="10" y={walkFrame === 0 ? 13 : 14} width="4" height="5" fill="#facc15" />
-        </svg>
-      )}
-
-      {/* 4-Season Living Room Window with Automatic Day/Night Sky */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 16,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 136,
-          height: 86,
-          borderRadius: 5,
-          border: `3px solid ${deskWood}`,
-          overflow: 'hidden',
-          background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBottom} 100%)`,
-          boxShadow: 'inset 0 0 10px rgba(0,0,0,0.35)',
-        }}
-      >
-        {/* Sun / Moon / Stars */}
-        {effectiveSky === 'night' ? (
-          <>
-            <div style={{ position: 'absolute', top: 9, right: 12, width: 12, height: 12, borderRadius: 2, background: '#fef08a' }} />
-            <div style={{ position: 'absolute', top: 14, left: 16, width: 2, height: 2, background: '#ffffff' }} />
-            <div style={{ position: 'absolute', top: 28, left: 42, width: 2, height: 2, background: '#fde047' }} />
-            <div style={{ position: 'absolute', top: 18, right: 44, width: 2, height: 2, background: '#ffffff' }} />
-          </>
-        ) : (
-          <>
-            <div
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, flexShrink: 0 }}>
+      {/* Room Switcher Bar showing where each cat is */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+        {ROOM_ORDER.map((rid) => {
+          const r = ROOMS[rid];
+          const p1Here = p1Room === rid;
+          const p2Here = p2Room === rid;
+          const active = activeRoom === rid;
+          return (
+            <button
+              key={rid}
+              type="button"
+              onClick={() => onSelectRoom(rid)}
+              className={`pixel-btn ${active ? 'pixel-btn-primary' : ''}`}
               style={{
-                position: 'absolute',
-                top: effectiveSky === 'day' ? 10 : 38,
-                right: 14,
-                width: 15,
-                height: 15,
-                borderRadius: 3,
-                background: effectiveSky === 'sunset' ? '#fb7185' : '#fde047',
+                padding: '3px 4px',
+                fontSize: 10,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 3,
               }}
-            />
-            <div style={{ position: 'absolute', top: 18, left: 14, width: 24, height: 7, borderRadius: 2, background: 'rgba(255,255,255,0.65)' }} />
-          </>
-        )}
-        <SeasonParticles season={season} darkMode={effectiveSky === 'night'} density={18} />
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', width: 3, marginLeft: -1.5, background: deskWood, zIndex: 2 }} />
-        <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 3, marginTop: -1.5, background: deskWood, zIndex: 2 }} />
+            >
+              <span>{r.emoji}</span>
+              <span>{r.label}</span>
+              {(p1Here || p2Here) && (
+                <span style={{ fontSize: 8.5, opacity: 0.9 }}>
+                  {p1Here && p2Here ? '🐾🐾' : '🐾'}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Unlockable Decor: Mini Cat Tree */}
-      {hasDecor('cat-tree') && (
-        <svg
-          width="34"
-          height="54"
-          viewBox="0 0 18 28"
-          shapeRendering="crispEdges"
-          style={{ position: 'absolute', left: 118, bottom: 38, zIndex: 1 }}
-        >
-          <rect x="2" y="25" width="14" height="3" fill="#d6b48c" />
-          <rect x="7" y="10" width="4" height="15" fill="#b89065" />
-          <rect x="1" y="7" width="16" height="4" fill="#e8cfa8" />
-          <rect x="3" y="4" width="12" height="3" fill="#d6b48c" />
-        </svg>
-      )}
-
-      {/* Unlockable Decor: Sakura Bonsai */}
-      {hasDecor('sakura-bonsai') && (
-        <svg
-          width="32"
-          height="36"
-          viewBox="0 0 16 18"
-          shapeRendering="crispEdges"
-          style={{ position: 'absolute', right: 98, bottom: 32, zIndex: 2 }}
-        >
-          <rect x="4" y="13" width="8" height="5" fill="#b45309" />
-          <rect x="7" y="8" width="2" height="5" fill="#5c3a47" />
-          <rect x="3" y="3" width="10" height="5" fill="#ff9ec4" />
-          <rect x="5" y="1" width="6" height="3" fill="#ffc7dd" />
-        </svg>
-      )}
-
-      {/* Cozy Rug on Floor */}
+      {/* Main Interactive Pixel Room Canvas */}
       <div
+        ref={roomRef}
+        className="pixel-card"
         style={{
-          position: 'absolute',
-          left: '50%',
-          bottom: 10,
-          transform: 'translateX(-50%)',
-          width: 146,
-          height: 22,
-          borderRadius: 6,
-          background: rugColor,
-          opacity: 0.35,
-          border: `2px dashed ${theme.borderBright}`,
+          position: 'relative',
+          height: 214,
+          overflow: 'hidden',
+          background: wallBg,
         }}
-      />
-
-      {/* Pixel Couch (Left) */}
-      <svg
-        width="108"
-        height="56"
-        viewBox="0 0 46 24"
-        shapeRendering="crispEdges"
-        style={{ position: 'absolute', left: 10, bottom: 26, zIndex: 2 }}
       >
-        <rect x="4" y="4" width="38" height="10" fill={couchColor} />
-        <rect x="6" y="6" width="16" height="6" fill={couchShade} />
-        <rect x="24" y="6" width="16" height="6" fill={couchShade} />
-        <rect x="1" y="9" width="5" height="11" fill={couchColor} />
-        <rect x="40" y="9" width="5" height="11" fill={couchColor} />
-        <rect x="5" y="13" width="36" height="7" fill={couchColor} />
-        <rect x="5" y="18" width="36" height="2" fill={couchShade} />
-        <rect x="3" y="20" width="3" height="3" fill={deskWood} />
-        <rect x="40" y="20" width="3" height="3" fill={deskWood} />
-        <rect x="7" y="9" width="6" height="5" fill="#fde047" />
-      </svg>
+        {/* Top-Left Paw Coin Shop Pill */}
+        <button
+          type="button"
+          onClick={onOpenShop}
+          className="pixel-badge"
+          title="Open Cozy Room Shop & Cat Wardrobe"
+          style={{ position: 'absolute', top: 7, left: 8, zIndex: 7, cursor: 'pointer', padding: '2px 7px' }}
+        >
+          🪙 {pawCoins} · 🛍️
+        </button>
 
-      {/* Study Desk + Lamp + Optional Fish Bowl (Right) */}
-      <svg
-        width="88"
-        height="62"
-        viewBox="0 0 38 27"
-        shapeRendering="crispEdges"
-        style={{ position: 'absolute', right: 10, bottom: 26, zIndex: 2 }}
-      >
-        <rect x="28" y="4" width="5" height="3" fill={isLampOn ? '#fde047' : '#94a3b8'} />
-        <rect x="30" y="7" width="2" height="5" fill="#64748b" />
-        <rect x="28" y="12" width="6" height="1" fill="#475569" />
-        {isLampOn && <rect x="25" y="7" width="10" height="6" fill="rgba(254,240,138,0.22)" />}
-        {hasDecor('fish-bowl') ? (
-          <>
-            <rect x="3" y="7" width="7" height="6" fill="#7dd3fc" />
-            <rect x={walkFrame === 0 ? 5 : 7} y="9" width="2" height="2" fill="#f97316" />
-          </>
-        ) : null}
-        <rect x="12" y="8" width="10" height="5" fill="#38bdf8" />
-        <rect x="10" y="12" width="14" height="1" fill="#94a3b8" />
-        <rect x="2" y="13" width="34" height="3" fill={deskWood} />
-        <rect x="4" y="16" width="3" height="10" fill={deskWood} />
-        <rect x="31" y="16" width="3" height="10" fill={deskWood} />
-      </svg>
+        {/* Top-Right Yarn Ball Play Button */}
+        <button
+          type="button"
+          onClick={tossYarnBall}
+          className="pixel-badge"
+          title="Toss a yarn ball for both cats in Living Room!"
+          style={{ position: 'absolute', top: 7, right: 8, zIndex: 7, cursor: 'pointer', padding: '2px 7px' }}
+        >
+          🧶 PLAY
+        </button>
 
-      {/* Rolling Pixel Yarn Ball */}
-      {yarnActive && (
+        {/* Back Wall Wainscoting + Floor */}
         <div
           style={{
             position: 'absolute',
-            left: `${yarnX}%`,
-            bottom: 16,
+            left: 0,
+            right: 0,
+            bottom: 50,
+            height: 36,
+            background: wainscotBg,
+            borderTop: `2px solid ${theme.border}`,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 50,
+            background: floorBg,
+            borderTop: `2px solid ${theme.border}`,
+          }}
+        />
+
+        {/* ============ ROOM 1: LIVING ROOM (Couch + Day/Night Window + TV/Gaming) ============ */}
+        {activeRoom === 'living' && (
+          <>
+            {hasDecor('fairy-lights') && (
+              <svg
+                width="100%"
+                height="24"
+                viewBox="0 0 360 24"
+                preserveAspectRatio="none"
+                style={{ position: 'absolute', top: 0, left: 0, zIndex: 1, pointerEvents: 'none' }}
+              >
+                <path d="M0,4 Q90,18 180,6 T360,8" fill="none" stroke="#94a3b8" strokeWidth="1.5" />
+                {[32, 76, 120, 168, 214, 260, 306, 340].map((cx, i) => (
+                  <rect key={cx} x={cx} y={i % 2 === 0 ? 9 : 12} width="5" height="5" fill={i % 2 === 0 ? '#fef08a' : '#ff9ec4'} />
+                ))}
+              </svg>
+            )}
+
+            {hasDecor('fireplace') && (
+              <svg
+                width="44"
+                height="44"
+                viewBox="0 0 24 24"
+                shapeRendering="crispEdges"
+                style={{ position: 'absolute', left: 108, bottom: 50, zIndex: 1 }}
+              >
+                <rect x="2" y="2" width="20" height="3" fill="#9a6b52" />
+                <rect x="4" y="5" width="16" height="19" fill="#7c4a3a" />
+                <rect x="7" y="10" width="10" height="14" fill="#1e1b2e" />
+                <rect x="9" y="16" width="6" height="6" fill="#f97316" />
+                <rect x="10" y={walkFrame === 0 ? 13 : 14} width="4" height="5" fill="#facc15" />
+              </svg>
+            )}
+
+            {/* Day/Night Seasonal Window */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 16,
+                left: '47%',
+                transform: 'translateX(-50%)',
+                width: 126,
+                height: 82,
+                borderRadius: 5,
+                border: `3px solid ${deskWood}`,
+                overflow: 'hidden',
+                background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBottom} 100%)`,
+                boxShadow: 'inset 0 0 10px rgba(0,0,0,0.35)',
+              }}
+            >
+              {effectiveSky === 'night' ? (
+                <>
+                  <div style={{ position: 'absolute', top: 8, right: 12, width: 12, height: 12, borderRadius: 2, background: '#fef08a' }} />
+                  <div style={{ position: 'absolute', top: 14, left: 16, width: 2, height: 2, background: '#ffffff' }} />
+                  <div style={{ position: 'absolute', top: 28, left: 42, width: 2, height: 2, background: '#fde047' }} />
+                </>
+              ) : (
+                <>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: effectiveSky === 'day' ? 10 : 34,
+                      right: 14,
+                      width: 14,
+                      height: 14,
+                      borderRadius: 3,
+                      background: effectiveSky === 'sunset' ? '#fb7185' : '#fde047',
+                    }}
+                  />
+                  <div style={{ position: 'absolute', top: 18, left: 12, width: 22, height: 6, borderRadius: 2, background: 'rgba(255,255,255,0.65)' }} />
+                </>
+              )}
+              <SeasonParticles season={season} darkMode={effectiveSky === 'night'} density={16} />
+              <div style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', width: 3, marginLeft: -1.5, background: deskWood, zIndex: 2 }} />
+              <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 3, marginTop: -1.5, background: deskWood, zIndex: 2 }} />
+            </div>
+
+            {/* Rug */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '48%',
+                bottom: 10,
+                transform: 'translateX(-50%)',
+                width: 136,
+                height: 20,
+                borderRadius: 6,
+                background: rugColor,
+                opacity: 0.35,
+                border: `2px dashed ${theme.borderBright}`,
+              }}
+            />
+
+            {/* Couch (Left) */}
+            <svg width="98" height="52" viewBox="0 0 46 24" shapeRendering="crispEdges" style={{ position: 'absolute', left: 8, bottom: 26, zIndex: 2 }}>
+              <rect x="4" y="4" width="38" height="10" fill={couchColor} />
+              <rect x="6" y="6" width="16" height="6" fill={couchShade} />
+              <rect x="24" y="6" width="16" height="6" fill={couchShade} />
+              <rect x="1" y="9" width="5" height="11" fill={couchColor} />
+              <rect x="40" y="9" width="5" height="11" fill={couchColor} />
+              <rect x="5" y="13" width="36" height="7" fill={couchColor} />
+              <rect x="5" y="18" width="36" height="2" fill={couchShade} />
+              <rect x="3" y="20" width="3" height="3" fill={deskWood} />
+              <rect x="40" y="20" width="3" height="3" fill={deskWood} />
+              <rect x="7" y="9" width="6" height="5" fill="#fde047" />
+            </svg>
+
+            {/* TV & Gaming Console Stand (Right) */}
+            <svg width="86" height="66" viewBox="0 0 42 32" shapeRendering="crispEdges" style={{ position: 'absolute', right: 8, bottom: 24, zIndex: 2 }}>
+              {/* Optional RGB Backlight Upgrade */}
+              {hasDecor('arcade-tv') && (
+                <rect x="4" y="2" width="34" height="18" fill={walkFrame === 0 ? 'rgba(236,72,153,0.3)' : 'rgba(56,189,248,0.3)'} />
+              )}
+              {/* TV Frame */}
+              <rect x="6" y="4" width="30" height="15" fill="#18181b" />
+              <rect x="8" y="6" width="26" height="11" fill={isGamingNow ? '#1e3a8a' : '#27272a'} />
+              {isGamingNow && (
+                <>
+                  <rect x={walkFrame === 0 ? 11 : 14} y="10" width="4" height="4" fill="#4ade80" />
+                  <rect x="20" y="8" width="5" height="3" fill="#facc15" />
+                  <rect x="26" y="12" width="4" height="3" fill="#fb7185" />
+                </>
+              )}
+              {/* TV Stand & Console */}
+              <rect x="18" y="19" width="6" height="2" fill="#52525b" />
+              <rect x="4" y="21" width="34" height="9" fill={deskWood} />
+              <rect x="7" y="23" width="12" height="3" fill="#334155" />
+              <rect x="24" y="23" width="10" height="3" fill="#475569" />
+              {hasDecor('arcade-tv') && (
+                <>
+                  <rect x="10" y="20" width="4" height="2" fill="#f43f5e" />
+                  <rect x="27" y="20" width="4" height="2" fill="#38bdf8" />
+                </>
+              )}
+            </svg>
+          </>
+        )}
+
+        {/* ============ ROOM 2: KITCHEN (Fridge + Stove + Dining Table + Coffee/Boba) ============ */}
+        {activeRoom === 'kitchen' && (
+          <>
+            {/* Pixel Fridge (Left) */}
+            <svg width="56" height="92" viewBox="0 0 28 46" shapeRendering="crispEdges" style={{ position: 'absolute', left: 14, bottom: 42, zIndex: 2 }}>
+              <rect x="3" y="2" width="22" height="42" fill="#e2e8f0" />
+              <rect x="5" y="4" width="18" height="14" fill="#f8fafc" />
+              <rect x="5" y="20" width="18" height="22" fill="#f1f5f9" />
+              <rect x="20" y="9" width="2" height="6" fill="#94a3b8" />
+              <rect x="20" y="24" width="2" height="8" fill="#94a3b8" />
+              {/* Cute fridge magnet */}
+              <rect x="8" y="8" width="3" height="3" fill="#fb7185" />
+            </svg>
+
+            {/* Kitchen Counter & Stove (Center-Left) */}
+            <svg width="114" height="64" viewBox="0 0 56 32" shapeRendering="crispEdges" style={{ position: 'absolute', left: 76, bottom: 42, zIndex: 2 }}>
+              <rect x="2" y="14" width="52" height="16" fill="#b57b56" />
+              <rect x="2" y="12" width="52" height="3" fill="#f1f5f9" />
+              {/* Stove & Steaming Pot */}
+              <rect x="6" y="10" width="14" height="2" fill="#334155" />
+              <rect x="8" y="5" width="10" height="5" fill="#94a3b8" />
+              <rect x="10" y={walkFrame === 0 ? 2 : 1} width="2" height="2" fill="rgba(255,255,255,0.6)" />
+              <rect x="14" y={walkFrame === 1 ? 2 : 1} width="2" height="2" fill="rgba(255,255,255,0.6)" />
+              {/* Optional Espresso & Boba Bar Upgrade */}
+              {hasDecor('espresso-bar') && (
+                <>
+                  <rect x="24" y="4" width="10" height="8" fill="#475569" />
+                  <rect x="27" y="7" width="4" height="4" fill="#fef08a" />
+                  <rect x="37" y="6" width="5" height="6" fill="#ff9ec4" />
+                  <rect x="39" y="3" width="1" height="3" fill="#18181b" />
+                </>
+              )}
+              {/* Optional Kitchen Sakura Bonsai */}
+              {hasDecor('sakura-bonsai') && (
+                <>
+                  <rect x="44" y="8" width="6" height="4" fill="#b45309" />
+                  <rect x="43" y="2" width="8" height="5" fill="#ff9ec4" />
+                </>
+              )}
+            </svg>
+
+            {/* Dining Table & Chairs (Right) */}
+            <svg width="118" height="56" viewBox="0 0 58 28" shapeRendering="crispEdges" style={{ position: 'absolute', right: 12, bottom: 20, zIndex: 2 }}>
+              <rect x="4" y="12" width="8" height="14" fill="#9a6b52" />
+              <rect x="46" y="12" width="8" height="14" fill="#9a6b52" />
+              <rect x="12" y="11" width="34" height="3" fill={deskWood} />
+              <rect x="16" y="14" width="3" height="12" fill={deskWood} />
+              <rect x="39" y="14" width="3" height="12" fill={deskWood} />
+              {/* Ramen bowls when eating */}
+              {isEatingNow && (
+                <>
+                  <rect x="18" y="7" width="8" height="4" fill="#fb7185" />
+                  <rect x="20" y="6" width="4" height="2" fill="#fde047" />
+                  <rect x="32" y="7" width="8" height="4" fill="#38bdf8" />
+                  <rect x="34" y="6" width="4" height="2" fill="#fde047" />
+                </>
+              )}
+            </svg>
+          </>
+        )}
+
+        {/* ============ ROOM 3: BATHROOM / TOILET (Toilet + Sink + Bathtub + Duckies) ============ */}
+        {activeRoom === 'bathroom' && (
+          <>
+            {/* Pixel Toilet (Left) */}
+            <svg width="64" height="72" viewBox="0 0 32 36" shapeRendering="crispEdges" style={{ position: 'absolute', left: 22, bottom: 32, zIndex: 2 }}>
+              {/* Tank */}
+              <rect x="6" y="6" width="12" height="14" fill="#f8fafc" />
+              <rect x="5" y="5" width="14" height="2" fill="#e2e8f0" />
+              <rect x="8" y="8" width="3" height="2" fill="#94a3b8" />
+              {/* Bowl */}
+              <rect x="6" y="20" width="16" height="7" fill="#ffffff" />
+              <rect x="9" y="27" width="10" height="7" fill="#e2e8f0" />
+              {/* Cute TP Roll */}
+              <rect x="23" y="14" width="5" height="6" fill="#ffffff" />
+              <rect x="25" y="16" width="1" height="2" fill="#cbd5e1" />
+            </svg>
+
+            {/* Vanity Mirror & Sink (Center) */}
+            <svg width="74" height="84" viewBox="0 0 36 42" shapeRendering="crispEdges" style={{ position: 'absolute', left: '48%', transform: 'translateX(-50%)', bottom: 36, zIndex: 2 }}>
+              {/* Mirror */}
+              <rect x="8" y="3" width="20" height="16" fill="#bae6fd" />
+              <rect x="7" y="2" width="22" height="18" fill="none" stroke="#94a3b8" strokeWidth="2" />
+              {/* Sink */}
+              <rect x="6" y="24" width="24" height="4" fill="#f8fafc" />
+              <rect x="16" y="20" width="4" height="4" fill="#94a3b8" />
+              <rect x="14" y="28" width="8" height="12" fill="#e2e8f0" />
+              {hasDecor('bath-mat') && (
+                <rect x="6" y="38" width="24" height="4" fill="#ff9ec4" />
+              )}
+            </svg>
+
+            {/* Bathtub & Bubbles (Right) */}
+            <svg width="106" height="58" viewBox="0 0 52 28" shapeRendering="crispEdges" style={{ position: 'absolute', right: 12, bottom: 24, zIndex: 2 }}>
+              <rect x="6" y="8" width="40" height="5" fill="#7dd3fc" />
+              <rect x="4" y="11" width="44" height="12" fill="#f8fafc" />
+              <rect x="8" y="23" width="4" height="4" fill="#94a3b8" />
+              <rect x="40" y="23" width="4" height="4" fill="#94a3b8" />
+              {/* Showerhead */}
+              <rect x="42" y="2" width="4" height="6" fill="#94a3b8" />
+              {isShoweringNow && (
+                <>
+                  <rect x="12" y={walkFrame === 0 ? 4 : 3} width="5" height="4" fill="#ffffff" />
+                  <rect x="22" y={walkFrame === 1 ? 3 : 5} width="6" height="4" fill="#ffffff" />
+                  <rect x="33" y="4" width="4" height="4" fill="#e0f2fe" />
+                </>
+              )}
+              {hasDecor('duck-bath') && (
+                <>
+                  <rect x="15" y="6" width="5" height="4" fill="#facc15" />
+                  <rect x="19" y="7" width="2" height="1" fill="#f97316" />
+                  <rect x="36" y="7" width="3" height="3" fill="#fef08a" />
+                </>
+              )}
+            </svg>
+          </>
+        )}
+
+        {/* ============ ROOM 4: STUDY / BEDROOM (Bed + Desk + Fish Bowl + Cat Tree + Art) ============ */}
+        {activeRoom === 'study' && (
+          <>
+            {hasDecor('heart-frame') && (
+              <svg width="32" height="32" viewBox="0 0 16 16" shapeRendering="crispEdges" style={{ position: 'absolute', top: 38, left: 32, zIndex: 1 }}>
+                <rect x="1" y="1" width="14" height="14" fill="#b57b56" />
+                <rect x="3" y="3" width="10" height="10" fill="#fff1f5" />
+                <rect x="5" y="5" width="2" height="2" fill="#fb7185" />
+                <rect x="9" y="5" width="2" height="2" fill="#fb7185" />
+                <rect x="4" y="6" width="8" height="3" fill="#fb7185" />
+                <rect x="6" y="9" width="4" height="2" fill="#fb7185" />
+                <rect x="7" y="11" width="2" height="1" fill="#fb7185" />
+              </svg>
+            )}
+
+            {hasDecor('cat-tree') && (
+              <svg width="34" height="54" viewBox="0 0 18 28" shapeRendering="crispEdges" style={{ position: 'absolute', left: 132, bottom: 38, zIndex: 1 }}>
+                <rect x="2" y="25" width="14" height="3" fill="#d6b48c" />
+                <rect x="7" y="10" width="4" height="15" fill="#b89065" />
+                <rect x="1" y="7" width="16" height="4" fill="#e8cfa8" />
+                <rect x="3" y="4" width="12" height="3" fill="#d6b48c" />
+              </svg>
+            )}
+
+            {/* Cozy Bed (Left) */}
+            <svg width="108" height="54" viewBox="0 0 54 27" shapeRendering="crispEdges" style={{ position: 'absolute', left: 10, bottom: 26, zIndex: 2 }}>
+              <rect x="2" y="6" width="6" height="18" fill={deskWood} />
+              <rect x="8" y="12" width="10" height="5" fill="#ffffff" />
+              <rect x="18" y="12" width="32" height="6" fill={couchColor} />
+              <rect x="8" y="17" width="42" height="5" fill={couchShade} />
+              <rect x="48" y="13" width="4" height="11" fill={deskWood} />
+            </svg>
+
+            {/* Study Desk + Lamp + Fish Bowl (Right) */}
+            <svg width="96" height="64" viewBox="0 0 42 28" shapeRendering="crispEdges" style={{ position: 'absolute', right: 10, bottom: 26, zIndex: 2 }}>
+              <rect x="31" y="4" width="5" height="3" fill={isLampOn ? '#fde047' : '#94a3b8'} />
+              <rect x="33" y="7" width="2" height="5" fill="#64748b" />
+              <rect x="31" y="12" width="6" height="1" fill="#475569" />
+              {isLampOn && <rect x="28" y="7" width="10" height="6" fill="rgba(254,240,138,0.22)" />}
+              {hasDecor('fish-bowl') && (
+                <>
+                  <rect x="4" y="7" width="7" height="6" fill="#7dd3fc" />
+                  <rect x={walkFrame === 0 ? 6 : 8} y="9" width="2" height="2" fill="#f97316" />
+                </>
+              )}
+              <rect x="14" y="8" width="11" height="5" fill="#38bdf8" />
+              <rect x="12" y="12" width="15" height="1" fill="#94a3b8" />
+              <rect x="2" y="13" width="38" height="3" fill={deskWood} />
+              <rect x="4" y="16" width="3" height="10" fill={deskWood} />
+              <rect x="35" y="16" width="3" height="10" fill={deskWood} />
+            </svg>
+          </>
+        )}
+
+        {/* Rolling Pixel Yarn Ball (Living Room) */}
+        {yarnActive && activeRoom === 'living' && (
+          <div
+            style={{
+              position: 'absolute',
+              left: `${yarnX}%`,
+              bottom: 16,
+              transform: 'translateX(-50%)',
+              transition: 'left 0.9s ease-in-out',
+              fontSize: 16,
+              zIndex: 5,
+              pointerEvents: 'none',
+            }}
+          >
+            🧶
+          </div>
+        )}
+
+        {/* Floating Nudge / Hug Bubbles */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 12,
+            left: '50%',
             transform: 'translateX(-50%)',
-            transition: 'left 0.9s ease-in-out',
-            fontSize: 16,
-            zIndex: 5,
+            zIndex: 6,
+            display: 'flex',
+            gap: 6,
             pointerEvents: 'none',
           }}
         >
-          🧶
+          {recentNudges.slice(-3).map((n) => (
+            <span key={n.id} className="float-nudge" style={{ fontSize: 18 }}>
+              {NUDGE_ICONS[n.type] || '💖'}
+            </span>
+          ))}
         </div>
-      )}
 
-      {/* Floating Nudge Bubbles */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 10,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 6,
-          display: 'flex',
-          gap: 6,
-          pointerEvents: 'none',
-        }}
-      >
-        {recentNudges.slice(-3).map((n) => (
-          <span key={n.id} className="float-nudge" style={{ fontSize: 18 }}>
-            {NUDGE_ICONS[n.type] || '💖'}
-          </span>
-        ))}
-      </div>
-
-      {/* Inline Custom Speech Bubble Editor (when clicking your own cat) */}
-      {editingMyBubble && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSetSpeechBubble(bubbleDraft);
-            setEditingMyBubble(false);
-          }}
-          style={{
-            position: 'absolute',
-            bottom: 6,
-            left: 8,
-            right: 8,
-            zIndex: 12,
-            display: 'flex',
-            gap: 5,
-            padding: 5,
-            borderRadius: 7,
-            background: darkMode ? 'rgba(18,12,26,0.96)' : 'rgba(255,255,255,0.96)',
-            border: `2px solid ${theme.borderBright}`,
-          }}
-        >
-          <input
-            className="pixel-input"
-            style={{ fontSize: 11.5, padding: '3px 7px' }}
-            value={bubbleDraft}
-            onChange={(e) => setBubbleDraft(e.target.value)}
-            placeholder="Cat speech bubble (leave blank to clear)..."
-            maxLength={26}
-            autoFocus
-          />
-          <button type="submit" className="pixel-btn pixel-btn-primary" style={{ padding: '3px 8px' }}>
-            SET
-          </button>
-          <button
-            type="button"
-            className="pixel-btn"
-            style={{ padding: '3px 7px' }}
-            onClick={() => setEditingMyBubble(false)}
+        {/* Inline Speech Bubble Editor */}
+        {editingMyBubble && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSetSpeechBubble(bubbleDraft);
+              setEditingMyBubble(false);
+            }}
+            style={{
+              position: 'absolute',
+              bottom: 6,
+              left: 8,
+              right: 8,
+              zIndex: 12,
+              display: 'flex',
+              gap: 5,
+              padding: 5,
+              borderRadius: 7,
+              background: darkMode ? 'rgba(18,12,26,0.96)' : 'rgba(255,255,255,0.96)',
+              border: `2px solid ${theme.borderBright}`,
+            }}
           >
-            ✕
-          </button>
-        </form>
-      )}
+            <input
+              className="pixel-input"
+              style={{ fontSize: 11.5, padding: '3px 7px' }}
+              value={bubbleDraft}
+              onChange={(e) => setBubbleDraft(e.target.value)}
+              placeholder="Cat speech bubble (blank = auto)..."
+              maxLength={26}
+              autoFocus
+            />
+            <button type="submit" className="pixel-btn pixel-btn-primary" style={{ padding: '3px 8px' }}>
+              SET
+            </button>
+            <button
+              type="button"
+              className="pixel-btn"
+              style={{ padding: '3px 7px' }}
+              onClick={() => setEditingMyBubble(false)}
+            >
+              ✕
+            </button>
+          </form>
+        )}
 
-      {/* Both Live Animated & Draggable Couple Pixel Cats */}
-      {renderLiveCat(partner1, spot1)}
-      {renderLiveCat(partner2, spot2)}
+        {/* Render whichever cats are currently in this room (or both hugging!) */}
+        {renderLiveCat(partner1, 0, cat1Roam)}
+        {renderLiveCat(partner2, 1, cat2Roam)}
+
+        {/* Helpful subtle hint when one cat is in another room */}
+        {p1Room !== activeRoom && p2Room !== activeRoom && !hugActive && (
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 18,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              fontSize: 11,
+              color: theme.textMuted,
+              background: darkMode ? 'rgba(15,10,22,0.65)' : 'rgba(255,255,255,0.75)',
+              padding: '3px 9px',
+              borderRadius: 6,
+            }}
+          >
+            Both cats are in other rooms — tap a room with 🐾 above!
+          </div>
+        )}
+      </div>
     </div>
   );
 };

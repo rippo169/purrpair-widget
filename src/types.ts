@@ -12,21 +12,41 @@ export type RoomDecorId =
   | 'sakura-bonsai'
   | 'fish-bowl'
   | 'cat-tree'
-  | 'fireplace';
+  | 'fireplace'
+  | 'arcade-tv'
+  | 'espresso-bar'
+  | 'duck-bath'
+  | 'bath-mat';
 
 export type SkyMode = 'auto' | 'sunrise' | 'day' | 'sunset' | 'night';
 
+export type RoomId = 'living' | 'kitchen' | 'bathroom' | 'study';
+
+export type ActivityId =
+  | 'chilling'
+  | 'gaming'
+  | 'missing'
+  | 'eating'
+  | 'coffee'
+  | 'toilet'
+  | 'shower'
+  | 'locked_in'
+  | 'napping';
+
 export type MoodId =
-  | 'cozy'
   | 'happy'
+  | 'sleepy'
+  | 'mad'
+  | 'sulking'
+  | 'shy'
+  | 'sad'
+  // Legacy mood aliases kept for backward compatibility
+  | 'cozy'
   | 'focused'
   | 'missing'
   | 'tired'
   | 'stressed'
-  | 'sleepy'
-  | 'excited'
-  | 'mad'
-  | 'sulking';
+  | 'excited';
 
 export type NudgeType = 'heart' | 'hug' | 'pet' | 'coffee' | 'treat';
 
@@ -48,6 +68,9 @@ export interface PartnerProfile {
   mood: MoodId;
   moodStatus: string;
   moodUpdatedAt: string;
+  activity?: ActivityId;
+  activityUpdatedAt?: string;
+  hugExpiresAt?: string;
   dndEnabled: boolean;
   lastSeenAt: string;
   isOnline?: boolean;

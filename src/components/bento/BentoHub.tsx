@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MOODS } from '../../theme/seasons';
+import { ACTIVITIES, MOODS } from '../../theme/seasons';
 import { useWidgetStore } from '../../store/useWidgetStore';
 import { broadcastNudge } from '../../store/supabaseSync';
 import { CoupleCatScene } from '../pixel/CoupleCatScene';
@@ -18,6 +18,7 @@ export const BentoHub: React.FC = () => {
     personalSeason,
     sharedSeason,
     syncSeasonEnabled,
+    activeRoom,
     skyMode,
     darkMode,
     anniversaryDate,
@@ -27,6 +28,7 @@ export const BentoHub: React.FC = () => {
     recentNudges,
     notifications,
     setActiveTab,
+    setActiveRoom,
     setSpeechBubble,
     markAllNotificationsRead,
   } = useWidgetStore();
@@ -54,29 +56,30 @@ export const BentoHub: React.FC = () => {
   return (
     <div
       className="cozy-scroll"
-      style={{ flex: 1, padding: '7px 10px 8px', display: 'flex', flexDirection: 'column', gap: 7 }}
+      style={{ flex: 1, padding: '6px 10px 8px', display: 'flex', flexDirection: 'column', gap: 6 }}
     >
       {/* 1. Compact Day, Date & Days Together */}
       <div
         className="pixel-card"
-        style={{ padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        style={{ padding: '5px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
       >
         <div>
-          <div className="pixel-font" style={{ fontSize: 19, lineHeight: 1.05, color: 'var(--pp-accent)' }}>
+          <div className="pixel-font" style={{ fontSize: 18, lineHeight: 1.05, color: 'var(--pp-accent)' }}>
             {timeStr}
           </div>
-          <div style={{ fontSize: 12, fontWeight: 600 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600 }}>
             {dayStr} · <span style={{ color: 'var(--pp-text-muted)' }}>{dateStr}</span>
           </div>
         </div>
         <span className="pixel-badge">💕 DAY {daysTogether}</span>
       </div>
 
-      {/* 2. Live Animated Pixel Living Room with Moving & Draggable Cats */}
+      {/* 2. Live 4-Room Pixel Apartment with Moving & Draggable Cats */}
       <CoupleCatScene
         partner1={p1}
         partner2={p2}
         mySlot={mySlot}
+        activeRoom={activeRoom}
         season={activeSeason}
         skyMode={skyMode}
         darkMode={darkMode}
@@ -84,42 +87,41 @@ export const BentoHub: React.FC = () => {
         pawCoins={pawCoins}
         placedDecor={placedDecor}
         recentNudges={recentNudges}
+        onSelectRoom={setActiveRoom}
         onPetPartner={() => broadcastNudge(partnerNeedsPeaceTreat ? 'treat' : 'heart')}
         onOpenShop={() => setActiveTab('shop')}
         onSetSpeechBubble={setSpeechBubble}
       />
 
-      {/* 3. Partner Moods + Contextual 1-Tap Peace Treat when Mad/Sulking */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+      {/* 3. Partner Cards with Split Mood | Activity */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {[p1, p2].map((p) => {
-          const moodInfo = MOODS[p.mood] || MOODS.cozy;
+          const moodInfo = MOODS[p.mood] || MOODS.happy;
+          const actInfo = ACTIVITIES[p.activity || 'chilling'] || ACTIVITIES.chilling;
           const isMe = p.slot === mySlot;
           return (
             <div
               key={p.slot}
               className="pixel-card pixel-card-clickable"
               onClick={() => setActiveTab('moods')}
-              style={{ padding: '5px 8px', display: 'flex', flexDirection: 'column', gap: 1 }}
+              style={{ padding: '5px 8px', display: 'flex', flexDirection: 'column', gap: 3 }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="pixel-font" style={{ fontSize: 9.5, color: 'var(--pp-text-muted)' }}>
                   {p.nickname} {isMe ? '(YOU)' : ''}
                 </span>
-                <span style={{ fontSize: 14 }}>{moodInfo.emoji}</span>
+                <span style={{ fontSize: 13 }}>{moodInfo.emoji}</span>
               </div>
-              <div style={{ fontSize: 12.5, fontWeight: 700, color: darkMode ? moodInfo.color : moodInfo.lightColor }}>
-                {moodInfo.label}
-              </div>
-              <div
-                style={{
-                  fontSize: 10.5,
-                  color: 'var(--pp-text-muted)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {p.moodStatus || 'Tap to set mood'}
+
+              {/* Split Mood | Activity pill row */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: darkMode ? moodInfo.color : moodInfo.lightColor }}>
+                  {moodInfo.label}
+                </span>
+                <span style={{ fontSize: 10, color: 'var(--pp-text-muted)' }}>|</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: actInfo.color }}>
+                  {actInfo.emoji} {actInfo.label}
+                </span>
               </div>
             </div>
           );
@@ -130,14 +132,14 @@ export const BentoHub: React.FC = () => {
         <button
           className="pixel-btn pixel-btn-primary"
           onClick={() => broadcastNudge('treat')}
-          style={{ width: '100%', padding: '7px 10px', fontSize: 12 }}
+          style={{ width: '100%', padding: '6px 10px', fontSize: 11.5 }}
         >
           🐟 GIVE {other.nickname.toUpperCase()} A PEACE TREAT &amp; APOLOGIZE
         </button>
       )}
 
       {/* 4. Slim Compact Notifications Strip */}
-      <div className="pixel-card" style={{ padding: '5px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className="pixel-card" style={{ padding: '4px 8px', display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="pixel-font" style={{ fontSize: 9.5, color: 'var(--pp-accent2)' }}>
             🔔 {unreadCount > 0 ? `${unreadCount} NEW` : 'NOTIFICATIONS'}
@@ -154,11 +156,9 @@ export const BentoHub: React.FC = () => {
         </div>
 
         {notifications.length === 0 ? (
-          <div style={{ fontSize: 11, color: 'var(--pp-text-muted)' }}>
-            No new notifications yet ✨
-          </div>
+          <div style={{ fontSize: 11, color: 'var(--pp-text-muted)' }}>No new notifications yet ✨</div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {notifications.slice(0, 2).map((n) => (
               <div
                 key={n.id}
@@ -168,7 +168,7 @@ export const BentoHub: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 6,
-                  padding: '3px 6px',
+                  padding: '2px 6px',
                   borderRadius: 5,
                   cursor: 'pointer',
                   background: n.read ? 'rgba(var(--pp-bg-shell), 0.35)' : 'var(--pp-accent-soft)',
@@ -176,7 +176,7 @@ export const BentoHub: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-                  <span style={{ fontSize: 11.5 }}>{n.icon}</span>
+                  <span style={{ fontSize: 11 }}>{n.icon}</span>
                   <span
                     style={{
                       fontSize: 11,

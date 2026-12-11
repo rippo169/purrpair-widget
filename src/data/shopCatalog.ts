@@ -1,7 +1,8 @@
-import { CatHatId, RoomDecorId } from '../types';
+import { CatHatId, RoomDecorId, RoomId } from '../types';
 
 export interface RoomDecorCatalogItem {
   id: RoomDecorId;
+  room: RoomId;
   name: string;
   emoji: string;
   price: number;
@@ -17,47 +18,89 @@ export interface CatHatCatalogItem {
 }
 
 export const ROOM_DECOR_CATALOG: RoomDecorCatalogItem[] = [
+  // Living Room
   {
     id: 'fairy-lights',
+    room: 'living',
     name: 'Fairy Lights',
     emoji: '✨',
-    price: 30,
-    description: 'Warm twinkling pixel string lights draped across the living room wall.',
-  },
-  {
-    id: 'heart-frame',
-    name: 'Pixel Wall Art',
-    emoji: '🖼️',
     price: 25,
-    description: 'Cute framed pixel heart painting hanging beside the window.',
-  },
-  {
-    id: 'sakura-bonsai',
-    name: 'Sakura Bonsai',
-    emoji: '🪴',
-    price: 35,
-    description: 'Cozy potted mini bonsai tree that blooms softly in the room.',
-  },
-  {
-    id: 'fish-bowl',
-    name: 'Desk Fish Bowl',
-    emoji: '🐠',
-    price: 40,
-    description: 'Tiny pixel fish bowl on the study desk with an animated goldfish.',
-  },
-  {
-    id: 'cat-tree',
-    name: 'Mini Cat Tree',
-    emoji: '🪵',
-    price: 50,
-    description: 'Soft pixel scratching tower and cozy perch on the room floor.',
+    description: 'Warm twinkling pixel string lights across the Living Room wall.',
   },
   {
     id: 'fireplace',
+    room: 'living',
     name: 'Cozy Fireplace',
     emoji: '🔥',
-    price: 60,
-    description: 'Warm flickering pixel hearth to keep both cats toasty.',
+    price: 55,
+    description: 'Warm flickering pixel hearth in the Living Room.',
+  },
+  {
+    id: 'arcade-tv',
+    room: 'living',
+    name: 'RGB Gaming Upgrade',
+    emoji: '🕹️',
+    price: 45,
+    description: 'Upgrades the Living Room TV with LED backlight & dual controllers.',
+  },
+  // Kitchen
+  {
+    id: 'sakura-bonsai',
+    room: 'kitchen',
+    name: 'Kitchen Sakura Plant',
+    emoji: '🪴',
+    price: 30,
+    description: 'Blooming sakura bonsai sitting on the Kitchen dining counter.',
+  },
+  {
+    id: 'espresso-bar',
+    room: 'kitchen',
+    name: 'Espresso & Boba Bar',
+    emoji: '🧋',
+    price: 45,
+    description: 'Upgrades the Kitchen counter with a cozy coffee & boba station.',
+  },
+  // Bathroom / Toilet
+  {
+    id: 'duck-bath',
+    room: 'bathroom',
+    name: 'Duckies & Candles',
+    emoji: '🐤',
+    price: 30,
+    description: 'Adds floating pixel rubber duckies and warm candles in the Bathroom.',
+  },
+  {
+    id: 'bath-mat',
+    room: 'bathroom',
+    name: 'Plush Bath Mat & Shelf',
+    emoji: '🧼',
+    price: 25,
+    description: 'Adds a cozy heart bath mat and cute towel shelf to the Bathroom.',
+  },
+  // Study / Bedroom
+  {
+    id: 'fish-bowl',
+    room: 'study',
+    name: 'Desk Fish Bowl',
+    emoji: '🐠',
+    price: 35,
+    description: 'Animated pixel goldfish bowl on the Study desk.',
+  },
+  {
+    id: 'cat-tree',
+    room: 'study',
+    name: 'Mini Cat Tree',
+    emoji: '🪵',
+    price: 45,
+    description: 'Cozy pixel scratching tower & perch in the Study/Bedroom.',
+  },
+  {
+    id: 'heart-frame',
+    room: 'study',
+    name: 'Pixel Wall Art',
+    emoji: '🖼️',
+    price: 20,
+    description: 'Framed pixel heart painting in the Study/Bedroom.',
   },
 ];
 
@@ -75,7 +118,7 @@ export const AUTO_SPEECH_LINES = [
   'miss u ♡',
   'hydrate!',
   'proud of u',
-  'cozy~',
+  'gaming time!',
   'purr~',
   'u got this!',
   'snack time?',

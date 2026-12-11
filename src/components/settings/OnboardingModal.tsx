@@ -115,7 +115,7 @@ export const OnboardingModal: React.FC = () => {
             </div>
             <span style={{ fontSize: 16 }}>💖</span>
             <div style={{ textAlign: 'center' }}>
-              <PixelCat catStyle={partnerCat} mood="cozy" season="spring" flipX size={48} />
+              <PixelCat catStyle={partnerCat} mood="happy" season="spring" flipX size={48} />
               <div style={{ fontSize: 11, fontWeight: 700 }}>{partnerName || 'Partner'}</div>
             </div>
           </div>

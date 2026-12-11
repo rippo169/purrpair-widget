@@ -2,7 +2,7 @@ import React from 'react';
 import { CAT_STYLES, MOODS } from '../../theme/seasons';
 import { CatHatId, CatStyleId, MoodId, SeasonId } from '../../types';
 
-export type CatPose = 'walk' | 'sleep' | 'sit' | 'study' | 'stomp' | 'sulk' | 'held';
+export type CatPose = 'walk' | 'sleep' | 'sit' | 'study' | 'stomp' | 'sulk' | 'held' | 'hug';
 
 interface Props {
   catStyle: CatStyleId;
@@ -96,12 +96,10 @@ export const PixelCat: React.FC<Props> = ({
   title,
 }) => {
   const c = CAT_STYLES[catStyle] || CAT_STYLES.calico;
-  const expr = isFocusing ? 'glasses' : MOODS[mood]?.catExpression || 'happy';
+  const expr = isFocusing ? 'glasses' : pose === 'hug' ? 'heart' : MOODS[mood]?.catExpression || 'sparkle';
 
   const animClass =
-    pose === 'held'
-      ? 'cat-stomp'
-      : pose === 'stomp'
+    pose === 'held' || pose === 'stomp'
       ? 'cat-stomp'
       : pose === 'sleep'
       ? 'cat-breathe'
@@ -109,7 +107,7 @@ export const PixelCat: React.FC<Props> = ({
       ? ''
       : 'cat-bob';
 
-  // Sleeping curled loaf sprite (on the couch!)
+  // Sleeping curled loaf sprite
   if (pose === 'sleep') {
     return (
       <svg
@@ -147,7 +145,7 @@ export const PixelCat: React.FC<Props> = ({
     );
   }
 
-  // Sulking sprite (turned slightly away, drooped ears)
+  // Sulking sprite (turned away, drooped ears)
   if (pose === 'sulk') {
     return (
       <svg
@@ -219,9 +217,17 @@ export const PixelCat: React.FC<Props> = ({
       <rect x="2" y="5" width="11" height="4" fill={c.body} />
       {c.patch && <rect x="9" y="4" width="3" height="3" fill={c.patch} />}
 
-      {/* Body (elongated slightly when held/dangling!) */}
+      {/* Body */}
       <rect x="4" y="10" width="8" height={pose === 'held' ? 5 : 4} fill={c.body} />
       <rect x="5" y="11" width="5" height={pose === 'held' ? 4 : 3} fill={c.belly} />
+
+      {/* Outstretched hugging arms when pose === 'hug' */}
+      {pose === 'hug' && (
+        <>
+          <rect x="12" y="10" width="3" height="2" fill={c.body} />
+          <rect x="14" y="10" width="1" height="2" fill={c.shade} />
+        </>
+      )}
 
       {/* Paws */}
       {pose === 'held' ? (
@@ -267,14 +273,23 @@ export const PixelCat: React.FC<Props> = ({
       {hat === 'none' && season === 'summer' && <rect x="11" y="2" width="2" height="2" fill="#fde047" />}
       {hat === 'none' && season === 'autumn' && <rect x="10" y="2" width="2" height="2" fill="#ff7b3b" />}
 
-      {/* Cheeks */}
-      <rect x="3" y="8" width="1" height="1" fill={expr === 'mad' ? '#ef4444' : '#ff9eb5'} />
-      <rect x="11" y="8" width="1" height="1" fill={expr === 'mad' ? '#ef4444' : '#ff9eb5'} />
+      {/* Cheeks (extra rosy when Shy!) */}
+      {expr === 'shy' ? (
+        <>
+          <rect x="3" y="8" width="2" height="1" fill="#ff6b9d" />
+          <rect x="10" y="8" width="2" height="1" fill="#ff6b9d" />
+        </>
+      ) : (
+        <>
+          <rect x="3" y="8" width="1" height="1" fill={expr === 'mad' ? '#ef4444' : '#ff9eb5'} />
+          <rect x="11" y="8" width="1" height="1" fill={expr === 'mad' ? '#ef4444' : '#ff9eb5'} />
+        </>
+      )}
 
       {/* Nose */}
       <rect x="7" y="8" width="1" height="1" fill="#ff8fa3" />
 
-      {/* Eyes */}
+      {/* Eyes per distinct mood */}
       {pose === 'held' ? (
         <>
           <rect x="4" y="6" width="2" height="2" fill="#1e1b2e" />
@@ -295,6 +310,21 @@ export const PixelCat: React.FC<Props> = ({
           <rect x="8" y="6" width="1" height="1" fill="#1e1b2e" />
           <rect x="5" y="7" width="1" height="1" fill="#dc2626" />
           <rect x="9" y="7" width="1" height="1" fill="#dc2626" />
+        </>
+      ) : expr === 'shy' ? (
+        <>
+          {/* Cute curved happy shy eyes */}
+          <rect x="4" y="6" width="2" height="1" fill="#1e1b2e" />
+          <rect x="9" y="6" width="2" height="1" fill="#1e1b2e" />
+          <rect x="6" y="8" width="3" height="1" fill="#ff8fa3" />
+        </>
+      ) : expr === 'sad' ? (
+        <>
+          {/* Sad eyes + blue pixel teardrop */}
+          <rect x="5" y="6" width="1" height="2" fill="#1e1b2e" />
+          <rect x="9" y="6" width="1" height="2" fill="#1e1b2e" />
+          <rect x="4" y="8" width="1" height="2" fill="#60a5fa" />
+          <rect x="10" y="8" width="1" height="2" fill="#60a5fa" />
         </>
       ) : expr === 'heart' ? (
         <>

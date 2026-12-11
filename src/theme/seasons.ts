@@ -1,4 +1,26 @@
-import { CatStyleId, MoodId, SeasonId } from '../types';
+import { ActivityId, CatStyleId, MoodId, RoomId, SeasonId } from '../types';
+
+export const ROOMS: Record<RoomId, { id: RoomId; label: string; emoji: string }> = {
+  living: { id: 'living', label: 'Living', emoji: '🛋️' },
+  kitchen: { id: 'kitchen', label: 'Kitchen', emoji: '🍳' },
+  bathroom: { id: 'bathroom', label: 'Toilet', emoji: '🚽' },
+  study: { id: 'study', label: 'Study', emoji: '📚' },
+};
+
+export const ACTIVITIES: Record<
+  ActivityId,
+  { id: ActivityId; label: string; emoji: string; room: RoomId; color: string }
+> = {
+  chilling: { id: 'chilling', label: 'Chilling', emoji: '🛋️', room: 'living', color: '#c4b5fd' },
+  gaming: { id: 'gaming', label: 'Gaming on TV', emoji: '🎮', room: 'living', color: '#38bdf8' },
+  missing: { id: 'missing', label: 'Missing You', emoji: '🫂', room: 'living', color: '#fb7185' },
+  eating: { id: 'eating', label: 'Eating', emoji: '🍜', room: 'kitchen', color: '#fdba74' },
+  coffee: { id: 'coffee', label: 'Coffee / Cook', emoji: '☕', room: 'kitchen', color: '#fde047' },
+  toilet: { id: 'toilet', label: 'Toilet', emoji: '🚽', room: 'bathroom', color: '#93c5fd' },
+  shower: { id: 'shower', label: 'Showering', emoji: '🛁', room: 'bathroom', color: '#67e8f9' },
+  locked_in: { id: 'locked_in', label: 'Locked In', emoji: '📚', room: 'study', color: '#7dd3fc' },
+  napping: { id: 'napping', label: 'Napping / Out', emoji: '🛏️', room: 'study', color: '#a5b4fc' },
+};
 
 export interface SeasonThemeTokens {
   bgShell: string;
@@ -200,27 +222,28 @@ export const SEASONS: Record<SeasonId, SeasonPalette> = {
 };
 
 export const ACTIVE_MOOD_IDS: MoodId[] = [
-  'cozy',
   'happy',
-  'focused',
-  'missing',
   'sleepy',
   'mad',
   'sulking',
+  'shy',
+  'sad',
 ];
 
 export const MOODS: Record<
   MoodId,
   { id: MoodId; label: string; emoji: string; color: string; lightColor: string; catExpression: string }
 > = {
-  cozy: { id: 'cozy', label: 'Cozy', emoji: '🍵', color: '#f9a8d4', lightColor: '#be185d', catExpression: 'happy' },
   happy: { id: 'happy', label: 'Happy', emoji: '✨', color: '#fde047', lightColor: '#a16207', catExpression: 'sparkle' },
-  focused: { id: 'focused', label: 'Locked In', emoji: '📚', color: '#7dd3fc', lightColor: '#0369a1', catExpression: 'glasses' },
-  missing: { id: 'missing', label: 'Missing You', emoji: '🥺', color: '#fda4af', lightColor: '#be123c', catExpression: 'heart' },
   sleepy: { id: 'sleepy', label: 'Sleepy', emoji: '🌙', color: '#a5b4fc', lightColor: '#4338ca', catExpression: 'sleepy' },
   mad: { id: 'mad', label: 'Mad', emoji: '💢', color: '#fb7185', lightColor: '#be123c', catExpression: 'mad' },
   sulking: { id: 'sulking', label: 'Sulking', emoji: '🌧️', color: '#93c5fd', lightColor: '#1d4ed8', catExpression: 'sulking' },
-  // Legacy aliases kept for old mood logs compatibility
+  shy: { id: 'shy', label: 'Shy', emoji: '🥰', color: '#f9a8d4', lightColor: '#be185d', catExpression: 'shy' },
+  sad: { id: 'sad', label: 'Sad', emoji: '🥺', color: '#cbd5e1', lightColor: '#475569', catExpression: 'sad' },
+  // Legacy aliases kept for old saved mood logs
+  cozy: { id: 'happy', label: 'Happy', emoji: '✨', color: '#fde047', lightColor: '#a16207', catExpression: 'sparkle' },
+  focused: { id: 'happy', label: 'Happy', emoji: '✨', color: '#fde047', lightColor: '#a16207', catExpression: 'sparkle' },
+  missing: { id: 'shy', label: 'Shy', emoji: '🥰', color: '#f9a8d4', lightColor: '#be185d', catExpression: 'shy' },
   tired: { id: 'sleepy', label: 'Sleepy', emoji: '🌙', color: '#a5b4fc', lightColor: '#4338ca', catExpression: 'sleepy' },
   stressed: { id: 'mad', label: 'Mad', emoji: '💢', color: '#fb7185', lightColor: '#be123c', catExpression: 'mad' },
   excited: { id: 'happy', label: 'Happy', emoji: '✨', color: '#fde047', lightColor: '#a16207', catExpression: 'sparkle' },

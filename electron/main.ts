@@ -77,7 +77,8 @@ function readBundledConfigSync(): Record<string, string> | null {
   for (const candidate of ordered) {
     try {
       if (fs.existsSync(candidate)) {
-        const parsed = JSON.parse(fs.readFileSync(candidate, 'utf-8')) as Record<string, string>;
+        const raw = fs.readFileSync(candidate, 'utf-8').replace(/^\uFEFF/, '');
+        const parsed = JSON.parse(raw) as Record<string, string>;
         for (const [k, v] of Object.entries(parsed)) {
           if (typeof v === 'string' && v.trim()) {
             merged[k] = v;
