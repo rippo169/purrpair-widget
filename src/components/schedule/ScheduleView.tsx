@@ -37,7 +37,7 @@ export const ScheduleView: React.FC = () => {
 
   const otherSlot = mySlot === 'partner_1' ? 'partner_2' : 'partner_1';
   const [scope, setScope] = useState<'mine' | 'partner' | 'shared'>('mine');
-  const [viewMode, setViewMode] = useState<'timeline' | 'grouped'>('timeline');
+  const [viewMode, setViewMode] = useState<'timeline' | 'grouped' | 'upcoming'>('timeline');
   const [selectedDate, setSelectedDate] = useState(getTodayStr());
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
   const [newSubText, setNewSubText] = useState('');
@@ -45,13 +45,26 @@ export const ScheduleView: React.FC = () => {
 
   // Add Task Form
   const [title, setTitle] = useState('');
-  const [startTime, setStartTime] = useState('09:00');
+  const [taskDateInput, setTaskDateInput] = useState(getTodayStr());
+  const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
-  const [categoryTag, setCategoryTag] = useState<TaskCategory>('Study');
+  const [categoryTag, setCategoryTag] = useState<TaskCategory>('Personal');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [isPrivate, setIsPrivate] = useState(false);
   const [recurrence, setRecurrence] = useState<'none' | 'daily'>('none');
   const [notes, setNotes] = useState('');
+
+  // Check if partner is currently busy in a scheduled time block right now
+  const now = new Date();
+  const todayStr = getTodayStr();
+  const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const partnerBusyNow = tasks.find((t) => {
+    if (t.ownerSlot !== otherSlot || t.isPrivate || t.status === 'done') return false;
+    if (t.taskDate !== todayStr && t.recurrence !== 'daily') return false;
+    if (!t.startTime) return false;
+    const end = t.endTime || '23:59';
+    return nowHHMM >= t.startTime && nowHHMM <= end;
+  });
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +74,7 @@ export const ScheduleView: React.FC = () => {
       title: title.trim(),
       ownerSlot,
       isPrivate: scope === 'shared' ? false : isPrivate,
-      taskDate: selectedDate,
+      taskDate: taskDateInput || selectedDate,
       startTime: startTime || undefined,
       endTime: endTime || undefined,
       categoryTag,
@@ -81,13 +94,21 @@ export const ScheduleView: React.FC = () => {
 
   const filteredTasks = tasks
     .filter((t) => {
-      const matchesDate = t.taskDate === selectedDate || t.recurrence === 'daily';
+      const matchesDate =
+        viewMode === 'upcoming'
+          ? t.taskDate >= todayStr || t.recurrence === 'daily'
+          : t.taskDate === selectedDate || t.recurrence === 'daily';
       if (!matchesDate) return false;
       if (scope === 'mine') return t.ownerSlot === mySlot || t.ownerSlot === 'shared';
       if (scope === 'partner') return t.ownerSlot === otherSlot && !t.isPrivate;
       return t.ownerSlot === 'shared';
     })
-    .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+    .sort((a, b) => {
+      if (viewMode === 'upcoming' && a.taskDate !== b.taskDate) {
+        return a.taskDate.localeCompare(b.taskDate);
+      }
+      return (a.startTime || '99:99').localeCompare(b.startTime || '99:99');
+    });
 
   const renderTaskCard = (t: ScheduleTask) => {
     const cat = CATEGORIES.find((c) => c.id === t.categoryTag) || CATEGORIES[0];
@@ -143,7 +164,8 @@ export const ScheduleView: React.FC = () => {
                 {t.recurrence === 'daily' && <span title="Daily recurring habit">🔁</span>}
                 {t.ownerSlot === 'shared' && <span className="pixel-badge">💕 SHARED</span>}
               </div>
-              <div style={{ display: 'flex', gap: 8, fontSize: 10.5, color: 'var(--pp-text-muted)', marginTop: 2 }}>
+              <div style={{ display: 'flex', gap: 8, fontSize: 10.5, color: 'var(--pp-text-muted)', marginTop: 2, flexWrap: 'wrap' }}>
+                {viewMode === 'upcoming' && <span>📅 {t.taskDate}</span>}
                 {t.startTime && (
                   <span>
                     ⏰ {t.startTime}
@@ -262,26 +284,62 @@ export const ScheduleView: React.FC = () => {
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
           <input
             type="date"
             className="pixel-input"
             style={{ width: 132, padding: '4px 6px', fontSize: 11.5 }}
             value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
+            onChange={(e) => {
+              setSelectedDate(e.target.value);
+              setTaskDateInput(e.target.value);
+            }}
           />
           <button
+            className={`pixel-btn ${viewMode === 'upcoming' ? 'pixel-btn-primary' : ''}`}
+            onClick={() => setViewMode(viewMode === 'upcoming' ? 'timeline' : 'upcoming')}
+            title="Show all upcoming scheduled dates & personal to-dos"
+          >
+            📆 ALL UPCOMING
+          </button>
+          <button
             className="pixel-btn"
-            onClick={() => setViewMode(viewMode === 'timeline' ? 'grouped' : 'timeline')}
+            onClick={() => setViewMode(viewMode === 'grouped' ? 'timeline' : 'grouped')}
             title="Switch between Timeline and Status Grouped view"
           >
-            {viewMode === 'timeline' ? '▤ GROUP' : '⏱️ TIME'}
+            {viewMode === 'grouped' ? '⏱️ TIME' : '▤ GROUP'}
           </button>
           <button className="pixel-btn" onClick={handleRollover} title="Move unfinished past tasks to today">
             ↻ ROLLOVER
           </button>
         </div>
       </div>
+
+      {/* Live Partner Busy / Free Awareness Banner */}
+      {scope === 'partner' && (
+        <div
+          className="pixel-card"
+          style={{
+            padding: '8px 11px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderColor: partnerBusyNow ? '#fb7185' : '#4ade80',
+          }}
+        >
+          <div style={{ fontSize: 12.5, fontWeight: 700 }}>
+            {partnerBusyNow ? (
+              <>
+                🔴 {partners[otherSlot].nickname} is busy right now: <strong>{partnerBusyNow.title}</strong> (
+                {partnerBusyNow.startTime}
+                {partnerBusyNow.endTime ? `–${partnerBusyNow.endTime}` : ''})
+              </>
+            ) : (
+              <>🟢 {partners[otherSlot].nickname} has no busy block scheduled right now</>
+            )}
+          </div>
+        </div>
+      )}
 
       {rolloverMsg && (
         <div className="pixel-badge" style={{ alignSelf: 'flex-start' }}>
@@ -292,19 +350,30 @@ export const ScheduleView: React.FC = () => {
       {/* Notion Quick Add Composer (hidden when peeking partner's day) */}
       {scope !== 'partner' && (
         <form onSubmit={handleAdd} className="pixel-card" style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 125px 86px 86px', gap: 6 }}>
             <input
               className="pixel-input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={scope === 'shared' ? 'Add a shared couple task...' : 'Add a Notion-style task or habit...'}
+              placeholder={
+                scope === 'shared'
+                  ? 'Add a shared couple task...'
+                  : 'Add personal to-do or busy schedule (e.g. Class, Gym, Meeting)...'
+              }
+            />
+            <input
+              type="date"
+              className="pixel-input"
+              value={taskDateInput}
+              onChange={(e) => setTaskDateInput(e.target.value)}
+              title="Task date"
             />
             <input
               type="time"
               className="pixel-input"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
-              title="Start time"
+              title="Start time (optional)"
             />
             <input
               type="time"
@@ -344,8 +413,8 @@ export const ScheduleView: React.FC = () => {
               value={recurrence}
               onChange={(e) => setRecurrence(e.target.value as 'none' | 'daily')}
             >
-              <option value="none">One-time</option>
-              <option value="daily">🔁 Daily Habit</option>
+              <option value="none">📌 Personal To-Do / Event</option>
+              <option value="daily">🔁 Daily Routine</option>
             </select>
             {scope === 'mine' && (
               <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, cursor: 'pointer' }}>
@@ -371,7 +440,7 @@ export const ScheduleView: React.FC = () => {
             ? `${partners[otherSlot].nickname} has no public tasks scheduled for ${selectedDate}.`
             : `No tasks for ${selectedDate} yet — add one above!`}
         </div>
-      ) : viewMode === 'timeline' ? (
+      ) : viewMode === 'timeline' || viewMode === 'upcoming' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
           {filteredTasks.map(renderTaskCard)}
         </div>

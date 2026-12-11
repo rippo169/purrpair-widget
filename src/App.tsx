@@ -14,6 +14,7 @@ import { ScheduleView } from './components/schedule/ScheduleView';
 import { AlarmsAndFocusView } from './components/alarms/AlarmsAndFocusView';
 import { AlarmToastWindow } from './components/alarms/AlarmToastWindow';
 import { SettingsView } from './components/settings/SettingsView';
+import { ShopView } from './components/shop/ShopView';
 import { PixelCat } from './components/pixel/PixelCat';
 
 const SEASON_ORDER: SeasonId[] = ['spring', 'summer', 'autumn', 'winter'];
@@ -125,10 +126,11 @@ export const App: React.FC = () => {
       if (state.focusSession.isRunning && state.focusSession.endsAt) {
         if (now.getTime() >= new Date(state.focusSession.endsAt).getTime()) {
           playPresetOnce('sakura-bell', 0.7);
+          state.earnCoins(15);
           stopFocus();
           window.purrpairAPI?.showAlarmToast({
             alarmId: 'focus-done',
-            title: 'Focus Session Complete! 🎉',
+            title: 'Focus Session Complete! +15 🪙',
             subtitle: state.focusSession.linkedTaskTitle || 'Time for a cozy stretch break together!',
           });
         }
@@ -367,6 +369,7 @@ export const App: React.FC = () => {
           {activeTab === 'question' && <DailyQuestionView />}
           {activeTab === 'dates' && <DatePlannerView />}
           {activeTab === 'alarms' && <AlarmsAndFocusView />}
+          {activeTab === 'shop' && <ShopView />}
           {activeTab === 'settings' && <SettingsView />}
 
           {/* Bottom Pixel Navigation Bar with Popping Per-Tab Notification Badges */}

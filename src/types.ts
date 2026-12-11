@@ -4,6 +4,18 @@ export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 
 export type CatStyleId = 'calico' | 'orange' | 'tuxedo' | 'sakura' | 'midnight' | 'grey';
 
+export type CatHatId = 'none' | 'bow' | 'beanie' | 'sunglasses' | 'wizard' | 'crown' | 'halo';
+
+export type RoomDecorId =
+  | 'fairy-lights'
+  | 'heart-frame'
+  | 'sakura-bonsai'
+  | 'fish-bowl'
+  | 'cat-tree'
+  | 'fireplace';
+
+export type SkyMode = 'auto' | 'sunrise' | 'day' | 'sunset' | 'night';
+
 export type MoodId =
   | 'cozy'
   | 'happy'
@@ -31,6 +43,8 @@ export interface PartnerProfile {
   slot: PartnerSlot;
   nickname: string;
   catStyle: CatStyleId;
+  catHat?: CatHatId;
+  speechBubble?: string;
   mood: MoodId;
   moodStatus: string;
   moodUpdatedAt: string;
@@ -169,6 +183,7 @@ export type ActiveTab =
   | 'dates'
   | 'alarms'
   | 'moods'
+  | 'shop'
   | 'settings';
 
 export type WindowViewMode = 'mini' | 'compact' | 'expanded';

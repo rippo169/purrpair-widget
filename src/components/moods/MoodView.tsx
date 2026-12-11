@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { MOODS } from '../../theme/seasons';
+import { ACTIVE_MOOD_IDS, MOODS } from '../../theme/seasons';
 import { MoodId, NudgeType } from '../../types';
 import { useWidgetStore } from '../../store/useWidgetStore';
 import { broadcastNudge } from '../../store/supabaseSync';
 
-const MOOD_LIST = Object.values(MOODS);
+const MOOD_LIST = ACTIVE_MOOD_IDS.map((id) => MOODS[id]);
 
 export const MoodView: React.FC = () => {
   const { partners, mySlot, moodLogs, darkMode, setMyMood } = useWidgetStore();
@@ -77,7 +77,7 @@ export const MoodView: React.FC = () => {
           HOW ARE YOU FEELING, {me.nickname.toUpperCase()}?
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
           {MOOD_LIST.map((m) => (
             <button
               key={m.id}

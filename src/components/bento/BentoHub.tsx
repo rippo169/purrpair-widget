@@ -18,12 +18,16 @@ export const BentoHub: React.FC = () => {
     personalSeason,
     sharedSeason,
     syncSeasonEnabled,
+    skyMode,
     darkMode,
     anniversaryDate,
     focusSession,
+    pawCoins,
+    placedDecor,
     recentNudges,
     notifications,
     setActiveTab,
+    setSpeechBubble,
     markAllNotificationsRead,
   } = useWidgetStore();
 
@@ -68,16 +72,21 @@ export const BentoHub: React.FC = () => {
         <span className="pixel-badge">💕 DAY {daysTogether}</span>
       </div>
 
-      {/* 2. Live Animated Pixel Living Room with Moving Cats */}
+      {/* 2. Live Animated Pixel Living Room with Moving & Draggable Cats */}
       <CoupleCatScene
         partner1={p1}
         partner2={p2}
         mySlot={mySlot}
         season={activeSeason}
+        skyMode={skyMode}
         darkMode={darkMode}
         isFocusing={focusSession.isRunning}
+        pawCoins={pawCoins}
+        placedDecor={placedDecor}
         recentNudges={recentNudges}
         onPetPartner={() => broadcastNudge(partnerNeedsPeaceTreat ? 'treat' : 'heart')}
+        onOpenShop={() => setActiveTab('shop')}
+        onSetSpeechBubble={setSpeechBubble}
       />
 
       {/* 3. Partner Moods + Contextual 1-Tap Peace Treat when Mad/Sulking */}

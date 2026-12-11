@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CAT_STYLES, SEASONS } from '../../theme/seasons';
-import { CatStyleId, SeasonId } from '../../types';
+import { CatStyleId, SeasonId, SkyMode } from '../../types';
 import { useWidgetStore } from '../../store/useWidgetStore';
 import { connectSupabase, disconnectSupabase } from '../../store/supabaseSync';
 
@@ -14,6 +14,7 @@ export const SettingsView: React.FC = () => {
     personalSeason,
     sharedSeason,
     syncSeasonEnabled,
+    skyMode,
     darkMode,
     opacity,
     isAlwaysOnTop,
@@ -23,6 +24,7 @@ export const SettingsView: React.FC = () => {
     syncStatus,
     syncError,
     setSeason,
+    setSkyMode,
     setSyncSeasonEnabled,
     setDarkMode,
     setOpacity,
@@ -131,6 +133,21 @@ export const SettingsView: React.FC = () => {
             <input type="checkbox" checked={darkMode} onChange={(e) => setDarkMode(e.target.checked)} />
             Cozy Dark Mode
           </label>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12 }}>
+          <span style={{ color: 'var(--pp-text-muted)' }}>Window Sky:</span>
+          {(['auto', 'sunrise', 'day', 'sunset', 'night'] as SkyMode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={`pixel-btn ${skyMode === m ? 'pixel-btn-primary' : ''}`}
+              style={{ padding: '3px 7px', fontSize: 10.5 }}
+              onClick={() => setSkyMode(m)}
+            >
+              {m === 'auto' ? '🕒 Auto' : m === 'sunrise' ? '🌅 Sunrise' : m === 'day' ? '☀️ Day' : m === 'sunset' ? '🌇 Sunset' : '🌙 Night'}
+            </button>
+          ))}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--pp-text-muted)' }}>

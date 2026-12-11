@@ -1,5 +1,5 @@
 :root {
-  --font-main: 'Pixelify Sans', 'Consolas', 'Courier New', monospace;
+  --font-main: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
 }
 
 * {
@@ -26,6 +26,7 @@ body,
   font-family: var(--font-main);
   letter-spacing: 0.03em;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Main frameless widget shell with crisp pixel double-border */

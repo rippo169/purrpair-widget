@@ -3,6 +3,7 @@ import { getDailyPromptForDate } from '../data/promptsDeck';
 import {
   ActiveTab,
   AlarmItem,
+  CatHatId,
   CatStyleId,
   CoupleNote,
   DailyQuestionEntry,
@@ -17,8 +18,10 @@ import {
   NudgeType,
   PartnerProfile,
   PartnerSlot,
+  RoomDecorId,
   ScheduleTask,
   SeasonId,
+  SkyMode,
   SupabaseCredentials,
   TaskCategory,
   TaskOwner,
@@ -52,6 +55,8 @@ export interface SharedSyncPayload {
   sharedTasks: ScheduleTask[]; // non-private tasks synced across laptops
   sharedAlarms: AlarmItem[];   // 'both' or 'partner' alarms
   focusSession: FocusSessionState;
+  unlockedDecor?: RoomDecorId[];
+  placedDecor?: RoomDecorId[];
   updatedAt: string;
 }
 
@@ -64,8 +69,11 @@ export interface WidgetStore {
   viewMode: WindowViewMode;
   isAlwaysOnTop: boolean;
   personalSeason: SeasonId;
+  skyMode: SkyMode;
   darkMode: boolean;
   opacity: number;
+  pawCoins: number;
+  ownedHats: CatHatId[];
   supabaseCreds: SupabaseCredentials;
   syncStatus: 'local' | 'connecting' | 'connected' | 'error';
   syncError: string | null;
@@ -83,6 +91,8 @@ export interface WidgetStore {
   tasks: ScheduleTask[];
   alarms: AlarmItem[];
   focusSession: FocusSessionState;
+  unlockedDecor: RoomDecorId[];
+  placedDecor: RoomDecorId[];
   recentNudges: NudgeEvent[];
   notifications: NotificationItem[];
   latestToast: NotificationItem | null;
@@ -110,9 +120,16 @@ export interface WidgetStore {
   setViewMode: (mode: WindowViewMode) => void;
   setAlwaysOnTop: (pinned: boolean) => void;
   setSeason: (season: SeasonId) => void;
+  setSkyMode: (mode: SkyMode) => void;
   setSyncSeasonEnabled: (enabled: boolean) => void;
   setDarkMode: (dark: boolean) => void;
   setOpacity: (opacity: number) => void;
+  earnCoins: (amount: number) => void;
+  buyHat: (hatId: CatHatId, price: number) => boolean;
+  equipHat: (hatId: CatHatId) => void;
+  setSpeechBubble: (text: string) => void;
+  buyDecor: (decorId: RoomDecorId, price: number) => boolean;
+  togglePlacedDecor: (decorId: RoomDecorId) => void;
   updateMyProfile: (patch: Partial<PartnerProfile>) => void;
   toggleDnd: () => void;
   setAnniversaryDate: (date: string) => void;
@@ -303,8 +320,11 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
   viewMode: 'compact',
   isAlwaysOnTop: false,
   personalSeason: 'spring',
+  skyMode: 'auto',
   darkMode: true,
   opacity: 0.93,
+  pawCoins: 50,
+  ownedHats: ['none'],
   supabaseCreds: { supabaseUrl: '', supabaseAnonKey: '', roomCode: '' },
   syncStatus: 'local',
   syncError: null,
@@ -337,6 +357,8 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
     startedBy: null,
     isCoupleSync: true,
   },
+  unlockedDecor: [],
+  placedDecor: [],
   recentNudges: [],
   notifications: [],
   latestToast: null,
@@ -409,8 +431,11 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       onboarded: s.onboarded,
       mySlot: s.mySlot,
       personalSeason: s.personalSeason,
+      skyMode: s.skyMode,
       darkMode: s.darkMode,
       opacity: s.opacity,
+      pawCoins: s.pawCoins,
+      ownedHats: s.ownedHats,
       supabaseCreds: s.supabaseCreds,
       anniversaryDate: s.anniversaryDate,
       milestones: s.milestones,
@@ -424,6 +449,8 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       tasks: s.tasks,
       alarms: s.alarms,
       focusSession: s.focusSession,
+      unlockedDecor: s.unlockedDecor,
+      placedDecor: s.placedDecor,
     };
     const json = JSON.stringify(toSave);
     if (window.purrpairAPI) {
@@ -508,6 +535,11 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
     }
   },
 
+  setSkyMode: (mode) => {
+    set({ skyMode: mode });
+    get().persistLocal();
+  },
+
   setSyncSeasonEnabled: (enabled) => {
     set((s) => ({
       syncSeasonEnabled: enabled,
@@ -525,6 +557,82 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
   setOpacity: (opacity) => {
     set({ opacity: Math.max(0.55, Math.min(1, opacity)) });
     get().persistLocal();
+  },
+
+  earnCoins: (amount) => {
+    if (amount <= 0) return;
+    set((s) => ({ pawCoins: (s.pawCoins || 0) + amount }));
+    get().persistLocal();
+  },
+
+  buyHat: (hatId, price) => {
+    const s = get();
+    if (s.ownedHats.includes(hatId)) {
+      get().equipHat(hatId);
+      return true;
+    }
+    if (s.pawCoins < price) return false;
+    set({
+      pawCoins: s.pawCoins - price,
+      ownedHats: [...s.ownedHats, hatId],
+    });
+    get().equipHat(hatId);
+    return true;
+  },
+
+  equipHat: (hatId) => {
+    const slot = get().mySlot;
+    set((s) => ({
+      partners: {
+        ...s.partners,
+        [slot]: { ...s.partners[slot], catHat: hatId },
+      },
+    }));
+    get().persistLocal();
+    get()._onSharedMutate?.();
+  },
+
+  setSpeechBubble: (text) => {
+    const slot = get().mySlot;
+    set((s) => ({
+      partners: {
+        ...s.partners,
+        [slot]: { ...s.partners[slot], speechBubble: text.trim().slice(0, 26) },
+      },
+    }));
+    get().persistLocal();
+    get()._onSharedMutate?.();
+  },
+
+  buyDecor: (decorId, price) => {
+    const s = get();
+    if (s.unlockedDecor.includes(decorId)) {
+      get().togglePlacedDecor(decorId);
+      return true;
+    }
+    if (s.pawCoins < price) return false;
+    set({
+      pawCoins: s.pawCoins - price,
+      unlockedDecor: [...s.unlockedDecor, decorId],
+      placedDecor: s.placedDecor.includes(decorId) ? s.placedDecor : [...s.placedDecor, decorId],
+    });
+    get().persistLocal();
+    get()._onSharedMutate?.();
+    return true;
+  },
+
+  togglePlacedDecor: (decorId) => {
+    set((s) => {
+      if (!s.unlockedDecor.includes(decorId)) return s;
+      const isPlaced = s.placedDecor.includes(decorId);
+      return {
+        placedDecor: isPlaced
+          ? s.placedDecor.filter((d) => d !== decorId)
+          : [...s.placedDecor, decorId],
+      };
+    });
+    get().persistLocal();
+    get()._onSharedMutate?.();
   },
 
   updateMyProfile: (patch) => {
@@ -610,6 +718,7 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
         },
       },
       moodLogs: [entry, ...s.moodLogs].slice(0, 120),
+      pawCoins: (s.pawCoins || 0) + 5,
     }));
     get().persistLocal();
     get()._onSharedMutate?.();
@@ -684,7 +793,7 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       isPinned: false,
       createdAt: new Date().toISOString(),
     };
-    set((s) => ({ notes: [note, ...s.notes].slice(0, 80) }));
+    set((s) => ({ notes: [note, ...s.notes].slice(0, 80), pawCoins: (s.pawCoins || 0) + 5 }));
     get().persistLocal();
     get()._onSharedMutate?.();
   },
@@ -723,13 +832,17 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
   submitDailyAnswer: (date, answer) => {
     const slot = get().mySlot;
     const entry = get().dailyQuestions[date] || get().ensureTodayQuestion();
+    const prevAnswered = slot === 'partner_1' ? Boolean(entry.partner1Answer) : Boolean(entry.partner2Answer);
     const updated: DailyQuestionEntry = {
       ...entry,
       partner1Answer: slot === 'partner_1' ? answer.trim() : entry.partner1Answer,
       partner2Answer: slot === 'partner_2' ? answer.trim() : entry.partner2Answer,
       updatedAt: new Date().toISOString(),
     };
-    set((s) => ({ dailyQuestions: { ...s.dailyQuestions, [date]: updated } }));
+    set((s) => ({
+      dailyQuestions: { ...s.dailyQuestions, [date]: updated },
+      pawCoins: prevAnswered ? s.pawCoins : (s.pawCoins || 0) + 20,
+    }));
     get().persistLocal();
     get()._onSharedMutate?.();
   },
@@ -812,12 +925,15 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
 
   cycleTaskStatus: (id) => {
     const order: TaskStatus[] = ['todo', 'doing', 'done'];
+    let earned = 0;
     set((s) => ({
       tasks: s.tasks.map((t) => {
         if (t.id !== id) return t;
         const next = order[(order.indexOf(t.status) + 1) % order.length];
+        if (next === 'done' && t.status !== 'done') earned = 5;
         return { ...t, status: next };
       }),
+      pawCoins: (s.pawCoins || 0) + earned,
     }));
     get().persistLocal();
     get()._onSharedMutate?.();
@@ -955,6 +1071,8 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       sharedTasks: s.tasks.filter((t) => !t.isPrivate),
       sharedAlarms: s.alarms.filter((a) => a.target !== 'self'),
       focusSession: s.focusSession,
+      unlockedDecor: s.unlockedDecor,
+      placedDecor: s.placedDecor,
       updatedAt: new Date().toISOString(),
     };
   },
@@ -1054,6 +1172,21 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       });
     }
 
+    // 6. Partner unlocked new shared room decor
+    const prevDecorSet = new Set(s.unlockedDecor);
+    const newlyUnlocked = (remote.unlockedDecor || []).filter((d) => !prevDecorSet.has(d));
+    if (newlyUnlocked.length > 0) {
+      incomingNotifs.push({
+        tab: 'shop',
+        icon: '🛍️',
+        text: `${partnerName} added new room decor!`,
+      });
+    }
+
+    const mergedUnlockedDecor = Array.from(
+      new Set([...(s.unlockedDecor || []), ...(remote.unlockedDecor || [])])
+    );
+
     // Preserve local private tasks & local-only 'self' alarms
     const localPrivateTasks = s.tasks.filter((t) => t.isPrivate && t.ownerSlot === mySlot);
     const mergedTasks = [...(remote.sharedTasks || []), ...localPrivateTasks];
@@ -1084,6 +1217,8 @@ export const useWidgetStore = create<WidgetStore>((set, get) => ({
       tasks: mergedTasks,
       alarms: mergedAlarms,
       focusSession: remote.focusSession?.isCoupleSync ? remote.focusSession : s.focusSession,
+      unlockedDecor: mergedUnlockedDecor,
+      placedDecor: remote.placedDecor !== undefined ? remote.placedDecor : s.placedDecor,
     });
 
     for (const n of incomingNotifs) {

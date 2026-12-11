@@ -199,20 +199,31 @@ export const SEASONS: Record<SeasonId, SeasonPalette> = {
   },
 };
 
+export const ACTIVE_MOOD_IDS: MoodId[] = [
+  'cozy',
+  'happy',
+  'focused',
+  'missing',
+  'sleepy',
+  'mad',
+  'sulking',
+];
+
 export const MOODS: Record<
   MoodId,
   { id: MoodId; label: string; emoji: string; color: string; lightColor: string; catExpression: string }
 > = {
   cozy: { id: 'cozy', label: 'Cozy', emoji: '🍵', color: '#f9a8d4', lightColor: '#be185d', catExpression: 'happy' },
-  happy: { id: 'happy', label: 'Happy', emoji: '✨', color: '#fde047', lightColor: '#a16207', catExpression: 'happy' },
+  happy: { id: 'happy', label: 'Happy', emoji: '✨', color: '#fde047', lightColor: '#a16207', catExpression: 'sparkle' },
   focused: { id: 'focused', label: 'Locked In', emoji: '📚', color: '#7dd3fc', lightColor: '#0369a1', catExpression: 'glasses' },
   missing: { id: 'missing', label: 'Missing You', emoji: '🥺', color: '#fda4af', lightColor: '#be123c', catExpression: 'heart' },
-  tired: { id: 'tired', label: 'Tired', emoji: '😮‍💨', color: '#c4b5fd', lightColor: '#6d28d9', catExpression: 'sleepy' },
-  stressed: { id: 'stressed', label: 'Stressed', emoji: '⚡', color: '#fdba74', lightColor: '#c2410c', catExpression: 'dizzy' },
   sleepy: { id: 'sleepy', label: 'Sleepy', emoji: '🌙', color: '#a5b4fc', lightColor: '#4338ca', catExpression: 'sleepy' },
-  excited: { id: 'excited', label: 'Excited', emoji: '🎉', color: '#6ee7b7', lightColor: '#047857', catExpression: 'sparkle' },
   mad: { id: 'mad', label: 'Mad', emoji: '💢', color: '#fb7185', lightColor: '#be123c', catExpression: 'mad' },
   sulking: { id: 'sulking', label: 'Sulking', emoji: '🌧️', color: '#93c5fd', lightColor: '#1d4ed8', catExpression: 'sulking' },
+  // Legacy aliases kept for old mood logs compatibility
+  tired: { id: 'sleepy', label: 'Sleepy', emoji: '🌙', color: '#a5b4fc', lightColor: '#4338ca', catExpression: 'sleepy' },
+  stressed: { id: 'mad', label: 'Mad', emoji: '💢', color: '#fb7185', lightColor: '#be123c', catExpression: 'mad' },
+  excited: { id: 'happy', label: 'Happy', emoji: '✨', color: '#fde047', lightColor: '#a16207', catExpression: 'sparkle' },
 };
 
 export const CAT_STYLES: Record<

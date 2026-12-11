@@ -2,6 +2,46 @@ import { createClient, RealtimeChannel, SupabaseClient } from '@supabase/supabas
 import { NudgeType, PartnerSlot, SupabaseCredentials } from '../types';
 import { SharedSyncPayload, useWidgetStore } from './useWidgetStore';
 
+export interface LiveDoodleStroke {
+  fromSlot: PartnerSlot;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  size: number;
+}
+
+type DoodleListener = (evt: { type: 'stroke'; stroke: LiveDoodleStroke } | { type: 'clear'; fromSlot: PartnerSlot }) => void;
+const doodleListeners = new Set<DoodleListener>();
+
+export function subscribeLiveDoodle(fn: DoodleListener): () => void {
+  doodleListeners.add(fn);
+  return () => {
+    doodleListeners.delete(fn);
+  };
+}
+
+export function broadcastDoodleStroke(stroke: Omit<LiveDoodleStroke, 'fromSlot'>): void {
+  if (!channel) return;
+  const fromSlot = useWidgetStore.getState().mySlot;
+  channel.send({
+    type: 'broadcast',
+    event: 'doodle_stroke',
+    payload: { ...stroke, fromSlot },
+  });
+}
+
+export function broadcastDoodleClear(): void {
+  if (!channel) return;
+  const fromSlot = useWidgetStore.getState().mySlot;
+  channel.send({
+    type: 'broadcast',
+    event: 'doodle_clear',
+    payload: { fromSlot },
+  });
+}
+
 let client: SupabaseClient | null = null;
 let channel: RealtimeChannel | null = null;
 let activeRoomCode = '';
@@ -89,6 +129,16 @@ export async function connectSupabase(creds: SupabaseCredentials): Promise<void>
       .on('broadcast', { event: 'state_sync' }, ({ payload }) => {
         if (payload?.fromSlot && payload.fromSlot !== useWidgetStore.getState().mySlot && payload?.snapshot) {
           useWidgetStore.getState().applyRemoteSnapshot(payload.snapshot as SharedSyncPayload);
+        }
+      })
+      .on('broadcast', { event: 'doodle_stroke' }, ({ payload }) => {
+        if (payload?.fromSlot && payload.fromSlot !== useWidgetStore.getState().mySlot) {
+          doodleListeners.forEach((fn) => fn({ type: 'stroke', stroke: payload as LiveDoodleStroke }));
+        }
+      })
+      .on('broadcast', { event: 'doodle_clear' }, ({ payload }) => {
+        if (payload?.fromSlot && payload.fromSlot !== useWidgetStore.getState().mySlot) {
+          doodleListeners.forEach((fn) => fn({ type: 'clear', fromSlot: payload.fromSlot }));
         }
       })
       .on(

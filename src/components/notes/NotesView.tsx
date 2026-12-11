@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CoupleNote } from '../../types';
 import { useWidgetStore } from '../../store/useWidgetStore';
+import { broadcastDoodleClear, broadcastDoodleStroke, subscribeLiveDoodle } from '../../store/supabaseSync';
 
 const NOTE_COLORS: { id: CoupleNote['colorTheme']; label: string; bg: string; border: string }[] = [
   { id: 'sakura', label: 'Sakura', bg: 'rgba(255, 166, 201, 0.18)', border: '#ff9ec4' },
@@ -19,11 +20,38 @@ export const NotesView: React.FC = () => {
   const [text, setText] = useState('');
   const [colorTheme, setColorTheme] = useState<CoupleNote['colorTheme']>('sakura');
 
-  // Mini Doodle Canvas state
+  // Mini Live Doodle Canvas state
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
+  const lastPtRef = useRef<{ x: number; y: number } | null>(null);
   const [penColor, setPenColor] = useState('#ff8fb8');
   const [penSize, setPenSize] = useState(4);
+  const [livePartnerDrawing, setLivePartnerDrawing] = useState(false);
+
+  // Receive live collaborative strokes from partner
+  useEffect(() => {
+    return subscribeLiveDoodle((evt) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      if (evt.type === 'clear') {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      const s = evt.stroke;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.size;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+      setLivePartnerDrawing(true);
+      setTimeout(() => setLivePartnerDrawing(false), 1800);
+    });
+  }, []);
 
   const getCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
@@ -39,35 +67,47 @@ export const NotesView: React.FC = () => {
     if (!canvas) return;
     canvas.setPointerCapture(e.pointerId);
     drawingRef.current = true;
-    const ctx = canvas.getContext('2d');
+    const pt = getCanvasCoords(e);
+    lastPtRef.current = pt;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current || !canvasRef.current || !lastPtRef.current) return;
+    const ctx = canvasRef.current.getContext('2d');
     if (!ctx) return;
-    const { x, y } = getCanvasCoords(e);
+    const nextPt = getCanvasCoords(e);
+    const prevPt = lastPtRef.current;
     ctx.strokeStyle = penColor;
     ctx.lineWidth = penSize;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(x, y);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current || !canvasRef.current) return;
-    const ctx = canvasRef.current.getContext('2d');
-    if (!ctx) return;
-    const { x, y } = getCanvasCoords(e);
-    ctx.lineTo(x, y);
+    ctx.moveTo(prevPt.x, prevPt.y);
+    ctx.lineTo(nextPt.x, nextPt.y);
     ctx.stroke();
+
+    broadcastDoodleStroke({
+      x1: Math.round(prevPt.x),
+      y1: Math.round(prevPt.y),
+      x2: Math.round(nextPt.x),
+      y2: Math.round(nextPt.y),
+      color: penColor,
+      size: penSize,
+    });
+    lastPtRef.current = nextPt;
   };
 
   const handlePointerUp = () => {
     drawingRef.current = false;
+    lastPtRef.current = null;
   };
 
-  const clearCanvas = () => {
+  const clearCanvas = (syncClear = true) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     ctx?.clearRect(0, 0, canvas.width, canvas.height);
+    if (syncClear) broadcastDoodleClear();
   };
 
   const handlePostText = (e: React.FormEvent) => {
@@ -103,7 +143,7 @@ export const NotesView: React.FC = () => {
               className={`pixel-btn ${mode === 'doodle' ? 'pixel-btn-primary' : ''}`}
               onClick={() => setMode('doodle')}
             >
-              🎨 MINI DOODLE
+              🎨 LIVE DOODLE
             </button>
           </div>
           <div style={{ display: 'flex', gap: 5 }}>
@@ -143,6 +183,12 @@ export const NotesView: React.FC = () => {
           </form>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+              <span style={{ color: 'var(--pp-text-muted)' }}>
+                🟢 Live canvas: draw together in real time, then click Post Doodle to save!
+              </span>
+              {livePartnerDrawing && <span className="pixel-badge">✏️ PARTNER DRAWING...</span>}
+            </div>
             <canvas
               ref={canvasRef}
               width={460}
@@ -189,7 +235,7 @@ export const NotesView: React.FC = () => {
                 />
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
-                <button type="button" className="pixel-btn" onClick={clearCanvas}>
+                <button type="button" className="pixel-btn" onClick={() => clearCanvas(true)}>
                   CLEAR
                 </button>
                 <button type="button" className="pixel-btn pixel-btn-primary" onClick={handlePostDoodle}>
