@@ -70,16 +70,36 @@ function getBundledConfigPaths(): string[] {
 }
 
 function readBundledConfigSync(): Record<string, string> | null {
-  for (const candidate of getBundledConfigPaths()) {
+  const merged: Record<string, string> = {};
+  let foundAny = false;
+  // Read lower-priority sources first so userData overrides, while preserving keys like githubToken across updates
+  const ordered = [...getBundledConfigPaths()].reverse();
+  for (const candidate of ordered) {
     try {
       if (fs.existsSync(candidate)) {
-        return JSON.parse(fs.readFileSync(candidate, 'utf-8'));
+        const parsed = JSON.parse(fs.readFileSync(candidate, 'utf-8')) as Record<string, string>;
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof v === 'string' && v.trim()) {
+            merged[k] = v;
+            foundAny = true;
+          }
+        }
       }
     } catch {
       // try next
     }
   }
-  return null;
+  if (!foundAny) return null;
+
+  // Ensure merged config (including githubToken) is persisted in userData before future auto-updates replace resources/
+  try {
+    const userCfgPath = path.join(app.getPath('userData'), 'purrpair.config.json');
+    fs.writeFileSync(userCfgPath, JSON.stringify(merged, null, 2), 'utf-8');
+  } catch {
+    // Ignore write errors
+  }
+
+  return merged;
 }
 
 function loadWindowPrefs(): SavedWindowPrefs {
