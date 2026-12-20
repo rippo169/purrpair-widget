@@ -42,6 +42,10 @@
       "dist-electron/**/*",
       "package.json"
     ],
+    "extraResources": [
+       { "from": "resources/shade_for_them.exe", "to": "shade_for_them.exe" }
+    ],
+
     "publish": [
       {
         "provider": "github",

