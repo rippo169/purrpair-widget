@@ -2,7 +2,15 @@ export type PartnerSlot = 'partner_1' | 'partner_2';
 
 export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 
-export type CatStyleId = 'calico' | 'orange' | 'tuxedo' | 'sakura' | 'midnight' | 'grey';
+export type CatStyleId =
+  | 'calico'
+  | 'orange'
+  | 'tuxedo'
+  | 'sakura'
+  | 'midnight'
+  | 'grey'
+  | 'leon'
+  | 'ada';
 
 export type CatHatId = 'none' | 'bow' | 'beanie' | 'sunglasses' | 'wizard' | 'crown' | 'halo';
 

@@ -128,6 +128,295 @@ export const PixelCat: React.FC<Props> = ({
       ? ''
       : 'cat-bob';
 
+  // === CHIBI PIXEL CHARACTERS: LEON KENNEDY & ADA WONG ===
+  if (catStyle === 'leon' || catStyle === 'ada') {
+    const isLeon = catStyle === 'leon';
+    const skin = isLeon ? '#fbd5b5' : '#fde0c8';
+    const hair = isLeon ? '#d4a359' : '#18181b';
+    const hairShade = isLeon ? '#b5833d' : '#334155';
+    const outfit = isLeon ? '#6b4423' : '#dc2626';
+    const outfitShade = isLeon ? '#4a2d15' : '#991b1b';
+    const innerTop = isLeon ? '#1e293b' : '#b91c1c';
+    const legs = isLeon ? '#334155' : '#18181b';
+
+    const renderChibiEyes = () => {
+      if (pose === 'held') {
+        return (
+          <>
+            <rect x="4" y="6" width="2" height="2" fill="#1e1b2e" />
+            <rect x="4" y="6" width="1" height="1" fill="#ffffff" />
+            <rect x="10" y="6" width="2" height="2" fill="#1e1b2e" />
+            <rect x="10" y="6" width="1" height="1" fill="#ffffff" />
+          </>
+        );
+      }
+      if (expr === 'sleepy' || pose === 'bed' || pose === 'sleep') {
+        return (
+          <>
+            <rect x="4" y="7" width="2" height="1" fill="#1e1b2e" />
+            <rect x="10" y="7" width="2" height="1" fill="#1e1b2e" />
+          </>
+        );
+      }
+      if (expr === 'mad') {
+        return (
+          <>
+            <rect x="4" y="5" width="2" height="1" fill="#1e1b2e" />
+            <rect x="6" y="6" width="1" height="1" fill="#1e1b2e" />
+            <rect x="10" y="5" width="2" height="1" fill="#1e1b2e" />
+            <rect x="9" y="6" width="1" height="1" fill="#1e1b2e" />
+            <rect x="5" y="7" width="1" height="1" fill="#dc2626" />
+            <rect x="10" y="7" width="1" height="1" fill="#dc2626" />
+          </>
+        );
+      }
+      if (expr === 'shy') {
+        return (
+          <>
+            <rect x="4" y="6" width="2" height="1" fill="#1e1b2e" />
+            <rect x="10" y="6" width="2" height="1" fill="#1e1b2e" />
+            <rect x="3" y="8" width="2" height="1" fill="#ff6b9d" />
+            <rect x="11" y="8" width="2" height="1" fill="#ff6b9d" />
+          </>
+        );
+      }
+      if (expr === 'sad') {
+        return (
+          <>
+            <rect x="5" y="6" width="1" height="2" fill="#1e1b2e" />
+            <rect x="10" y="6" width="1" height="2" fill="#1e1b2e" />
+            <rect x="4" y="8" width="1" height="2" fill="#60a5fa" />
+            <rect x="11" y="8" width="1" height="2" fill="#60a5fa" />
+          </>
+        );
+      }
+      if (expr === 'heart') {
+        return (
+          <>
+            <rect x="4" y="6" width="2" height="2" fill="#fb7185" />
+            <rect x="10" y="6" width="2" height="2" fill="#fb7185" />
+          </>
+        );
+      }
+      return (
+        <>
+          <rect x="5" y="6" width="1" height="2" fill={isLeon ? '#2563eb' : '#1e1b2e'} />
+          <rect x="10" y="6" width="1" height="2" fill={isLeon ? '#2563eb' : '#1e1b2e'} />
+          <rect x="5" y="6" width="1" height="1" fill="#ffffff" opacity="0.6" />
+          <rect x="10" y="6" width="1" height="1" fill="#ffffff" opacity="0.6" />
+        </>
+      );
+    };
+
+    // Chibi in Bed under blanket
+    if (pose === 'bed') {
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 16 16"
+          shapeRendering="crispEdges"
+          onClick={onClick}
+          className={animClass}
+          style={{
+            cursor: onClick ? 'pointer' : 'grab',
+            transform: flipX ? 'scaleX(-1)' : undefined,
+            filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))',
+          }}
+        >
+          {title && <title>{title}</title>}
+          <rect x="1" y="6" width="6" height="5" fill="#f8fafc" />
+          <rect x="2" y="4" width="6" height="6" fill={skin} />
+          <rect x="2" y="3" width="6" height="3" fill={hair} />
+          <rect x="2" y="5" width="2" height="3" fill={hairShade} />
+          <rect x="4" y="7" width="2" height="1" fill="#1e1b2e" />
+          <rect x="7" y="7" width="8" height="7" fill={isLeon ? '#3b82f6' : '#f43f5e'} />
+          <rect x="7" y="7" width="8" height="2" fill="#f8fafc" />
+        </svg>
+      );
+    }
+
+    // Chibi Showering in Bubbles
+    if (pose === 'shower') {
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 16 16"
+          shapeRendering="crispEdges"
+          onClick={onClick}
+          className={animClass}
+          style={{
+            cursor: onClick ? 'pointer' : 'grab',
+            transform: flipX ? 'scaleX(-1)' : undefined,
+            filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))',
+          }}
+        >
+          {title && <title>{title}</title>}
+          <rect x="3" y="1" width="10" height="3" fill="#7dd3fc" />
+          <rect x="2" y="3" width="12" height="1" fill="#ffffff" />
+          <rect x="3" y="4" width="10" height="6" fill={skin} />
+          <rect x="4" y="7" width="2" height="1" fill="#1e1b2e" />
+          <rect x="10" y="7" width="2" height="1" fill="#1e1b2e" />
+          <rect x="3" y="8" width="1" height="1" fill="#ff9eb5" />
+          <rect x="12" y="8" width="1" height="1" fill="#ff9eb5" />
+          <rect x="1" y="10" width="14" height="4" fill="#ffffff" />
+          <rect x="2" y={walkFrame === 0 ? 9 : 10} width="4" height="3" fill="#e0f2fe" />
+          <rect x="6" y={walkFrame === 1 ? 9 : 10} width="5" height="3" fill="#ffffff" />
+          <rect x="11" y={walkFrame === 0 ? 9 : 10} width="3" height="3" fill="#e0f2fe" />
+        </svg>
+      );
+    }
+
+    // Standard + All Activities Chibi Leon / Ada
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        shapeRendering="crispEdges"
+        onClick={onClick}
+        className={animClass}
+        style={{
+          cursor: onClick ? 'pointer' : 'grab',
+          transform: flipX ? 'scaleX(-1)' : undefined,
+          filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))',
+        }}
+      >
+        {title && <title>{title}</title>}
+
+        {/* Hair Back */}
+        <rect x="2" y="3" width="12" height="6" fill={hair} />
+        {!isLeon && <rect x="2" y="6" width="12" height="4" fill={hair} />}
+
+        {/* Chibi Head / Face */}
+        <rect x="3" y="4" width="10" height="6" fill={skin} />
+
+        {/* Iconic Hair Bangs: Leon's parted blonde swoop vs Ada's sleek black bob */}
+        {isLeon ? (
+          <>
+            <rect x="3" y="2" width="10" height="2" fill={hair} />
+            <rect x="3" y="4" width="4" height="2" fill={hair} />
+            <rect x="8" y="4" width="5" height="2" fill={hairShade} />
+            <rect x="6" y="4" width="2" height="1" fill={hair} />
+          </>
+        ) : (
+          <>
+            <rect x="3" y="2" width="10" height="2" fill={hair} />
+            <rect x="3" y="4" width="6" height="2" fill={hair} />
+            <rect x="9" y="4" width="4" height="1" fill={hairShade} />
+            <rect x="2" y="5" width="2" height="5" fill={hair} />
+            <rect x="12" y="5" width="2" height="5" fill={hair} />
+          </>
+        )}
+
+        {/* Cheeks */}
+        <rect x="3" y="8" width="1" height="1" fill={expr === 'mad' ? '#ef4444' : '#ff9eb5'} />
+        <rect x="12" y="8" width="1" height="1" fill={expr === 'mad' ? '#ef4444' : '#ff9eb5'} />
+
+        {/* Eyes */}
+        {renderChibiEyes()}
+
+        {/* Study Glasses */}
+        {expr === 'glasses' && (
+          <>
+            <rect x="3" y="5" width="4" height="3" fill="none" stroke="#38bdf8" strokeWidth="0.9" />
+            <rect x="9" y="5" width="4" height="3" fill="none" stroke="#38bdf8" strokeWidth="0.9" />
+            <rect x="7" y="6" width="2" height="1" fill="#38bdf8" />
+          </>
+        )}
+
+        {/* Outfit Body: Leon RE4 Bomber Jacket vs Ada Red Dress */}
+        <rect x="4" y="10" width="8" height="4" fill={outfit} />
+        <rect x="6" y="10" width="4" height="4" fill={innerTop} />
+        {isLeon ? (
+          <>
+            {/* Fluffy cream shearling collar */}
+            <rect x="4" y="10" width="2" height="1" fill="#f5e6cc" />
+            <rect x="10" y="10" width="2" height="1" fill="#f5e6cc" />
+            <rect x="3" y="10" width="1" height="3" fill={outfitShade} />
+            <rect x="12" y="10" width="1" height="3" fill={outfitShade} />
+          </>
+        ) : (
+          <>
+            {/* Red dress trim + black tactical belt */}
+            <rect x="4" y="12" width="8" height="1" fill="#18181b" />
+            <rect x="7" y="12" width="2" height="1" fill="#facc15" />
+            <rect x="3" y="10" width="1" height="3" fill={outfitShade} />
+            <rect x="12" y="10" width="1" height="3" fill={outfitShade} />
+          </>
+        )}
+
+        {/* Cooking Apron */}
+        {pose === 'cooking' && (
+          <>
+            <rect x="5" y="11" width="6" height="3" fill="#ffffff" />
+            <rect x="6" y="12" width="4" height="1" fill="#fb7185" />
+          </>
+        )}
+
+        {/* Hug Arms */}
+        {pose === 'hug' && (
+          <>
+            <rect x="12" y="10" width="3" height="2" fill={outfit} />
+            <rect x="14" y="10" width="1" height="2" fill={skin} />
+          </>
+        )}
+
+        {/* Gaming Controller */}
+        {pose === 'gaming' && (
+          <>
+            <rect x="4" y="11" width="8" height="3" fill="#18181b" />
+            <rect x="5" y="12" width="1" height="1" fill={walkFrame === 0 ? '#4ade80' : '#38bdf8'} />
+            <rect x="10" y="12" width="1" height="1" fill={walkFrame === 1 ? '#fb7185' : '#facc15'} />
+          </>
+        )}
+
+        {/* Eating Noodles */}
+        {pose === 'eating' && (
+          <>
+            <rect x="11" y={walkFrame === 0 ? 7 : 9} width="4" height="1" fill="#b45309" />
+            <rect x="12" y={walkFrame === 0 ? 8 : 10} width="2" height="3" fill="#fde047" />
+            <rect x="10" y="11" width="5" height="3" fill="#fb7185" />
+          </>
+        )}
+
+        {/* Cooking Pan */}
+        {pose === 'cooking' && (
+          <>
+            <rect x="11" y="11" width="4" height="2" fill="#334155" />
+            <rect x="12" y={walkFrame === 0 ? 10 : 9} width="2" height="1" fill="#facc15" />
+          </>
+        )}
+
+        {/* Toilet Mini Phone */}
+        {pose === 'toilet' && (
+          <>
+            <rect x="5" y="11" width="4" height="3" fill="#334155" />
+            <rect x="6" y="11" width="2" height="2" fill={walkFrame === 0 ? '#7dd3fc' : '#bae6fd'} />
+            <rect x="13" y={walkFrame === 0 ? 5 : 6} width="1" height="2" fill="#60a5fa" />
+          </>
+        )}
+
+        {/* Legs & Boots */}
+        {pose === 'walk' && walkFrame === 1 ? (
+          <>
+            <rect x="4" y="14" width="2" height="2" fill={legs} />
+            <rect x="10" y="14" width="2" height="2" fill={legs} />
+          </>
+        ) : (
+          <>
+            <rect x="5" y="14" width="2" height="2" fill={legs} />
+            <rect x="9" y="14" width="2" height="2" fill={legs} />
+          </>
+        )}
+
+        {/* Unlockable Hat Overlay */}
+        {renderHatOverlay(hat, 0)}
+      </svg>
+    );
+  }
+
   // 1. Tucked under the bed blanket (Napping / Bed)
   if (pose === 'bed') {
     return (

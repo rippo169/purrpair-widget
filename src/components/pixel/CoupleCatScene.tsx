@@ -970,28 +970,9 @@ export const CoupleCatScene: React.FC<Props> = ({
           </form>
         )}
 
-        {/* Render whichever cats are currently in this room (or both hugging!) */}
+        {/* Render whichever characters are currently in this room (or both hugging!) */}
         {renderLiveCat(partner1, 0, cat1Roam)}
         {renderLiveCat(partner2, 1, cat2Roam)}
-
-        {/* Helpful subtle hint when one cat is in another room */}
-        {p1Room !== activeRoom && p2Room !== activeRoom && !hugActive && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 18,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              fontSize: 11,
-              color: theme.textMuted,
-              background: darkMode ? 'rgba(15,10,22,0.65)' : 'rgba(255,255,255,0.75)',
-              padding: '3px 9px',
-              borderRadius: 6,
-            }}
-          >
-            Both cats are in other rooms — tap a room with 🐾 above!
-          </div>
-        )}
       </div>
     </div>
   );

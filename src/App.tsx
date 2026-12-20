@@ -219,20 +219,20 @@ export const App: React.FC = () => {
     return notifications.filter((n) => !n.read && n.tab === tabId).length;
   };
 
-  // Compact Mini-Icon Mode (non-distracting right-corner icon with unread badge)
+  // Compact Mini-Icon Mode (displays partner's character + unread badge + online dot)
   if (hydrated && viewMode === 'mini') {
-    const me = partners[mySlot];
     const other = partners[mySlot === 'partner_1' ? 'partner_2' : 'partner_1'];
     return (
       <div
         className="mini-icon-shell"
         style={themeVars}
         onClick={() => setViewMode(activeTab === 'bento' ? 'compact' : 'expanded')}
-        title={totalUnread > 0 ? `${totalUnread} new interaction(s) from ${other.nickname}!` : 'Click to open PurrPair Widget'}
+        title={totalUnread > 0 ? `${totalUnread} new interaction(s) from ${other.nickname}!` : `${other.nickname} — click to open PurrPair`}
       >
         <PixelCat
-          catStyle={me.catStyle}
-          mood={me.mood}
+          catStyle={other.catStyle}
+          hat={other.catHat}
+          mood={other.mood}
           season={activeSeason}
           isFocusing={focusSession.isRunning}
           size={46}

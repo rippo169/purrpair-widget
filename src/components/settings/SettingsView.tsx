@@ -206,7 +206,7 @@ export const SettingsView: React.FC = () => {
           </div>
           <div>
             <label className="pixel-font" style={{ fontSize: 9.5, color: 'var(--pp-text-muted)' }}>
-              YOUR PIXEL CAT
+              YOUR CHARACTER
             </label>
             <select
               className="pixel-select"
