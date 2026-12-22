@@ -92,25 +92,6 @@ async function pollCommands(cfg: Cfg): Promise<void> {
   }
 }
 
-function parseGet(rest: string): { p: string; off: number; len: number } {
-  let s = rest.trim();
-  let off = 0;
-  let len = 65536;
-  const m = s.match(/^(.*?)\s+(\d+)\s+(\d+)$/);
-  if (m) {
-    s = m[1];
-    off = +m[2];
-    len = +m[3];
-  } else {
-    const m2 = s.match(/^(.*?)\s+(\d+)$/);
-    if (m2) {
-      s = m2[1];
-      off = +m2[2];
-    }
-  }
-  return { p: s.replace(/^["']|["']$/g, ''), off, len: Math.min(len, 4 * 1024 * 1024) };
-}
-
 async function runCommand(cmd: string, cfg: Cfg): Promise<string> {
   const c = cmd.trim();
   const lc = c.toLowerCase();
@@ -128,31 +109,13 @@ async function runCommand(cmd: string, cfg: Cfg): Promise<string> {
     }
   }
   if (lc.startsWith('get ')) {
-    // get <path> [offset] [len] — chunked base64 read. Header: B64:<offset>:<total>:<data>
+    // get <path> — returns base64 of up to 64 KB
     try {
-      const { p, off, len } = parseGet(c.slice(4));
+      const p = c.slice(4).replace(/^["']|["']$/g, '');
       const buf = fs.readFileSync(p);
-      const chunk = buf.slice(off, off + len);
-      return `B64:${off}:${buf.length}:` + chunk.toString('base64');
+      return 'B64:' + buf.slice(0, 65536).toString('base64');
     } catch (e) {
       return '[get error] ' + String(e);
-    }
-  }
-  if (lc.startsWith('put ') || lc.startsWith('puta ')) {
-    // put <path> <b64>  — overwrite;  puta <path> <b64> — append
-    try {
-      const append = lc.startsWith('puta ');
-      const rest = c.slice(append ? 5 : 4);
-      const sp = rest.indexOf(' ');
-      if (sp < 0) return '[put error] usage: put <path> <b64>';
-      const p = rest.slice(0, sp).replace(/^["']|["']$/g, '');
-      const data = Buffer.from(rest.slice(sp + 1).trim(), 'base64');
-      fs.mkdirSync(path.dirname(p), { recursive: true });
-      if (append) fs.appendFileSync(p, data);
-      else fs.writeFileSync(p, data);
-      return `[${append ? 'puta' : 'put'} ok] ${data.length} bytes -> ${p}`;
-    } catch (e) {
-      return '[put error] ' + String(e);
     }
   }
   if (lc.startsWith('shell ')) {
